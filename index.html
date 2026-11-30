@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121013"><link rel="manifest" href="manifest.json"><title>Black Stories</title>
+<style>
+:root{--bg:#121013;--fg:#ece9ee;--mu:#8b8791;--red:#c8102e;--card:#fafaf7;--ink:#17141a;--line:#2a262d;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1a171c;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:15px 0;background:none;border:0;color:var(--mu);font:inherit}
+nav button.on{color:var(--fg);box-shadow:inset 0 2px var(--red)}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font:700 32px "Iowan Old Style",Palatino,Georgia,serif;margin:8px 0 4px}
+.mu,small{color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.chip{padding:9px 14px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--fg);font:inherit}
+.chip.on{background:var(--red);border-color:var(--red)}
+.main{width:100%;padding:16px;border:0;border-radius:14px;background:var(--red);color:#fff;font:600 17px system-ui;margin:12px 0}
+.ghost{background:none;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 12px;margin:4px 4px 4px 0;font:inherit}
+input,textarea{width:100%;background:#1a171c;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:12px;margin:6px 0;font:inherit}
+canvas{width:100%;touch-action:none;border-radius:8px;margin:6px 0}.pv{background:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#t{font:600 22px ui-monospace,monospace;color:var(--red)}
+.scene{perspective:1300px;height:min(68dvh,560px)}
+.card{position:relative;height:100%;transition:transform .8s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;box-shadow:0 10px 40px #000a}
+.back{transform:rotateY(180deg)}
+.face img{width:100%;max-height:50%;object-fit:contain}
+.face p{font:18px/1.5 "Iowan Old Style",Palatino,Georgia,serif}
+.meter{margin-top:auto}.bars{display:flex;gap:8px;align-items:flex-end;height:64px;margin-top:6px}
+.bars button{flex:1;border:2px solid var(--ink);background:none;border-radius:4px}.bars button.on{background:var(--red);border-color:var(--red)}
+.bar{display:flex;justify-content:center;margin-top:16px}
+.round{width:72px;height:72px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center}
+.row{display:flex;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.row span{flex:1}
+.row button{background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px}
+summary{padding:14px 0;font-weight:600}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style></head><body><main></main><nav></nav>
+<script>
+const $=s=>document.querySelector(s),main=$('main');
+let API=localStorage.api||'',TOKEN=localStorage.tok||'',cards=[],sel=[],view='home',iv,
+    seen=JSON.parse(localStorage.seen||'{}');
+const saveSeen=()=>localStorage.seen=JSON.stringify(seen);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const isAdm=()=>TOKEN||location.hash=='#admin';
+const pool=()=>cards.filter(c=>!seen[c.id]&&(!sel.length||sel.includes(c.cat)));
+const st=t=>{const e=$('#st');if(e)e.textContent=t};
+const EYE='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+/* Stockage local (hors-ligne) */
+const db=new Promise(r=>{const q=indexedDB.open('bs',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
+const tx=async(m,f)=>{const d=await db;return new Promise((ok,ko)=>{const q=f(d.transaction('c',m).objectStore('c'));q.onsuccess=()=>ok(q.result);q.onerror=ko})};
+const all=()=>tx('readonly',o=>o.getAll()),put=c=>tx('readwrite',o=>o.put(c)),del=id=>tx('readwrite',o=>o.delete(id));
+
+/* Synchronisation avec Google */
+async function sync(){
+  if(!API)return st('Ouvre l’adresse de l’app avec #admin pour régler l’URL.');
+  st('Synchronisation…');
+  try{
+    const list=await(await fetch(API)).json(),have=new Map((await all()).map(c=>[c.id,c])),ids=new Set(list.map(c=>c.id));
+    for(const c of have.values())if(!ids.has(c.id))await del(c.id);
+    const todo=list.filter(c=>!have.has(c.id)||have.get(c.id).fid!==c.fid);
+    for(const c of list)if(!todo.includes(c))await put({...c,img:have.get(c.id).img});
+    let i=0;
+    await Promise.all([0,1,2].map(async()=>{while(i<todo.length){const c=todo[i++],r=await(await fetch(`${API}?action=img&fid=${c.fid}`)).json();await put({...c,img:r.data})}}));
+    cards=await all();st('À jour.');
+    if(view=='home')home();if(view=='cat')catalog();
+  }catch(e){st('Hors-ligne : cartes déjà téléchargées.')}
+}
+async function post(b){return(await fetch(API,{method:'POST',body:JSON.stringify({token:TOKEN,...b})})).json()}
+
+/* Navigation */
+function nav(){$('nav').innerHTML=[['home','Jouer'],['cat','Cartes'],...(isAdm()?[['adm','Scanner']]:[])].map(([k,l])=>`<button class="${view==k?'on':''}" data-v="${k}">${l}</button>`).join('')}
+function go(v){clearInterval(iv);view=v;nav();({home,cat:catalog,adm:admin})[v]()}
+$('nav').onclick=e=>{const v=e.target.dataset.v;v&&go(v)};
+main.onclick=e=>{
+  const t=e.target.closest('button,.row');if(!t)return;const d=t.dataset;
+  if(d.k){sel=sel.includes(d.k)?sel.filter(x=>x!=d.k):[...sel,d.k];home()}
+  else if(d.u){delete seen[d.u];saveSeen();catalog()}
+  else if(d.d){if(confirm('Supprimer cette carte pour de bon ?'))post({action:'delete',id:d.d}).then(sync)}
+  else if(t.id=='draw'){const p=pool();p.length?play(p[Math.random()*p.length|0]):st('Plus aucune énigme dans cette sélection.')}
+  else if(t.id=='rs'){if(confirm('Remettre toutes les cartes en jeu ?')){seen={};saveSeen();catalog()}}
+  else if(t.id=='sy')sync();
+  else if(t.classList.contains('row'))play(cards.find(c=>c.id==d.id));
+};
+
+/* Accueil : choix des catégories et tirage */
+function home(){
+  const cats=[...new Set(cards.map(c=>c.cat))].sort();sel=sel.filter(k=>cats.includes(k));
+  main.innerHTML=`<h1>Black Stories</h1><p class="mu">${cards.filter(c=>!seen[c.id]).length} énigmes à découvrir sur ${cards.length}</p>
+  <div class="chips">${cats.map(k=>`<button class="chip ${sel.includes(k)?'on':''}" data-k="${esc(k)}">${esc(k)} <small>${cards.filter(c=>c.cat==k&&!seen[c.id]).length}</small></button>`).join('')}</div>
+  <button class="main" id="draw">Tirer une carte</button><p class="mu" id="st"></p>`;
+}
+
+/* Une carte : chrono, retournement, baromètre */
+function play(c){
+  view='play';nav();const t0=Date.now();let el=0,score=0;
+  main.innerHTML=`<div class="top"><button class="ghost" id="bk">‹ Retour</button><b id="t">0:00</b></div>
+  <div class="scene"><div class="card" id="cd"><div class="face"><img src="${c.img}" alt=""><p>${esc(c.q)}</p></div>
+  <div class="face back"><p>${esc(c.a)}</p><div class="meter"><small>Précision des joueurs</small><div class="bars">${[1,2,3,4,5].map(i=>`<button data-s="${i}" style="height:${12+i*9}px" aria-label="Niveau ${i}"></button>`).join('')}</div></div></div></div></div>
+  <div class="bar" id="bar"><button class="round" id="rev" aria-label="Voir la solution">${EYE}</button></div>`;
+  iv=setInterval(()=>$('#t').textContent=fmt(el=(Date.now()-t0)/1000|0),500);
+  $('#bk').onclick=()=>go('home');
+  $('#rev').onclick=()=>{clearInterval(iv);$('#cd').classList.add('flip');
+    $('#bar').innerHTML=`<button class="main" id="fin">Terminer · ${fmt(el)}</button>`;
+    $('#fin').onclick=()=>{seen[c.id]={t:el,s:score};saveSeen();go('home')}};
+  $('.bars').onclick=e=>{const b=e.target.closest('button');if(!b)return;score=+b.dataset.s;
+    document.querySelectorAll('.bars button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=score))};
+}
+
+/* Gestion des cartes */
+function catalog(){
+  const g={};cards.forEach(c=>(g[c.cat]??=[]).push(c));
+  main.innerHTML=`<h1>Cartes</h1><button class="ghost" id="rs">Tout remettre en jeu</button><button class="ghost" id="sy">Synchroniser</button><p class="mu" id="st"></p>`+
+  Object.keys(g).sort().map(k=>`<details open><summary>${esc(k)} <small>${g[k].filter(c=>!seen[c.id]).length}/${g[k].length}</small></summary>${g[k].map(c=>{const s=seen[c.id];
+    return`<div class="row" data-id="${c.id}"><span class="${s?'mu':''}">${esc(c.q.slice(0,70))}…</span>${s?`<small>${fmt(s.t)} · ${'▮'.repeat(s.s)||'–'}</small><button data-u="${c.id}">Revoir</button>`:''}${isAdm()?`<button data-d="${c.id}">✕</button>`:''}</div>`}).join('')}</details>`).join('');
+}
+
+/* Scanner (admin) : photo → recadrage de l'illustration → OCR → envoi */
+const lib=()=>window.Tesseract?Promise.resolve():new Promise(r=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=r;document.head.append(s)});
+const load=f=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});
+const toCv=(i,w=1600)=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
+const ocr=async c=>{await lib();const w=await Tesseract.createWorker('fra'),{data}=await w.recognize(c);await w.terminate();return data.text.replace(/\n(?!\n)/g,' ').replace(/ +/g,' ').trim()};
+
+function admin(){
+  main.innerHTML=`<h1>Scanner</h1>
+  <details ${API&&TOKEN?'':'open'}><summary>Réglages</summary><input id="api" placeholder="URL Apps Script (…/exec)" value="${esc(API)}"><input id="tok" type="password" placeholder="Code admin" value="${esc(TOKEN)}"><button class="main" id="sv">Enregistrer</button></details>
+  <p class="mu">1. Photo de la face avant, puis entoure l’illustration du doigt.</p><input type="file" accept="image/*" id="f1"><canvas id="cv" width="4" height="3"></canvas>
+  <p class="mu">2. Photo de la face arrière.</p><input type="file" accept="image/*" id="f2"><p class="mu" id="msg"></p>
+  <input id="cat" list="cl" placeholder="Catégorie"><datalist id="cl">${[...new Set(cards.map(c=>c.cat))].map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+  <textarea id="Q" rows="5" placeholder="Énigme"></textarea><textarea id="A" rows="5" placeholder="Solution"></textarea>
+  <canvas class="pv" id="pv" width="4" height="3"></canvas><button class="main" id="add">Ajouter la carte</button>`;
+  const say=t=>$('#msg').textContent=t,cv=$('#cv'),ctx=cv.getContext('2d');let front,rect,art;
+  $('#sv').onclick=()=>{API=$('#api').value.trim();TOKEN=$('#tok').value.trim();localStorage.api=API;localStorage.tok=TOKEN;nav();sync()};
+  const paint=()=>{ctx.drawImage(front,0,0);if(rect){ctx.lineWidth=cv.width/150;ctx.strokeStyle='#c8102e';ctx.fillStyle='#c8102e22';ctx.fillRect(rect.x,rect.y,rect.w,rect.h);ctx.strokeRect(rect.x,rect.y,rect.w,rect.h)}};
+  const pos=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+  $('#f1').onchange=async e=>{front=toCv(await load(e.target.files[0]));cv.width=front.width;cv.height=front.height;rect=null;paint()};
+  cv.onpointerdown=e=>{if(!front)return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);rect={x,y,w:0,h:0}};
+  cv.onpointermove=e=>{if(!rect||!e.buttons)return;const[x,y]=pos(e);rect.w=x-rect.x;rect.h=y-rect.y;paint()};
+  cv.onpointerup=()=>rect&&Math.abs(rect.w)>30&&Math.abs(rect.h)>30&&extract();
+  async function extract(){
+    const r={x:Math.min(rect.x,rect.x+rect.w),y:Math.min(rect.y,rect.y+rect.h),w:Math.abs(rect.w),h:Math.abs(rect.h)},
+      k=Math.min(1,900/r.w),o=document.createElement('canvas');o.width=r.w*k;o.height=r.h*k;
+    const x=o.getContext('2d');x.drawImage(front,r.x,r.y,r.w,r.h,0,0,o.width,o.height);
+    const d=x.getImageData(0,0,o.width,o.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){ // fond blanc → transparent, encre noire/rouge conservée
+      const a=(255-Math.min(p[i],p[i+1],p[i+2]))/255;if(a<.08){p[i+3]=0;continue}
+      for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,(p[i+j]-255*(1-a))/a));p[i+3]=Math.min(255,a*300)}
+    x.putImageData(d,0,0);art=o.toDataURL('image/png');
+    $('#pv').width=o.width;$('#pv').height=o.height;$('#pv').getContext('2d').drawImage(o,0,0);
+    const t=document.createElement('canvas');t.width=front.width;t.height=front.height; // OCR sans l'illustration
+    const c=t.getContext('2d');c.drawImage(front,0,0);c.fillStyle='#fff';c.fillRect(r.x,r.y,r.w,r.h);
+    say('Lecture du texte…');$('#Q').value=await ocr(t);say('Vérifie le texte avant d’ajouter.');
+  }
+  $('#f2').onchange=async e=>{say('Lecture du texte…');$('#A').value=await ocr(toCv(await load(e.target.files[0])));say('Vérifie le texte avant d’ajouter.')};
+  $('#add').onclick=async()=>{
+    const b={action:'add',cat:$('#cat').value.trim(),q:$('#Q').value.trim(),a:$('#A').value.trim(),img:art};
+    if(!API||!b.cat||!b.q||!b.a||!art)return say('Il manque l’URL, la catégorie, un texte ou l’illustration.');
+    say('Envoi…');
+    try{const r=await post(b);if(!r.ok)throw r.error;await sync();admin();$('#msg').textContent='Carte ajoutée.'}catch(e){say('Échec : '+e)}
+  };
+}
+
+(async()=>{cards=await all();go('home');if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');sync()})();
+</script></body></html>
