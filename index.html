@@ -1,167 +1,1500 @@
-<!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#121013"><link rel="manifest" href="manifest.json"><title>Black Stories</title>
-<style>
-:root{--bg:#121013;--fg:#ece9ee;--mu:#8b8791;--red:#c8102e;--card:#fafaf7;--ink:#17141a;--line:#2a262d;color-scheme:dark}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1a171c;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;padding:15px 0;background:none;border:0;color:var(--mu);font:inherit}
-nav button.on{color:var(--fg);box-shadow:inset 0 2px var(--red)}
-main{max-width:520px;margin:0 auto;padding:16px}
-h1{font:700 32px "Iowan Old Style",Palatino,Georgia,serif;margin:8px 0 4px}
-.mu,small{color:var(--mu)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-.chip{padding:9px 14px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--fg);font:inherit}
-.chip.on{background:var(--red);border-color:var(--red)}
-.main{width:100%;padding:16px;border:0;border-radius:14px;background:var(--red);color:#fff;font:600 17px system-ui;margin:12px 0}
-.ghost{background:none;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 12px;margin:4px 4px 4px 0;font:inherit}
-input,textarea{width:100%;background:#1a171c;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:12px;margin:6px 0;font:inherit}
-canvas{width:100%;touch-action:none;border-radius:8px;margin:6px 0}.pv{background:#fff}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-#t{font:600 22px ui-monospace,monospace;color:var(--red)}
-.scene{perspective:1300px;height:min(68dvh,560px)}
-.card{position:relative;height:100%;transition:transform .8s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
-.card.flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;box-shadow:0 10px 40px #000a}
-.back{transform:rotateY(180deg)}
-.face img{width:100%;max-height:50%;object-fit:contain}
-.face p{font:18px/1.5 "Iowan Old Style",Palatino,Georgia,serif}
-.meter{margin-top:auto}.bars{display:flex;gap:8px;align-items:flex-end;height:64px;margin-top:6px}
-.bars button{flex:1;border:2px solid var(--ink);background:none;border-radius:4px}.bars button.on{background:var(--red);border-color:var(--red)}
-.bar{display:flex;justify-content:center;margin-top:16px}
-.round{width:72px;height:72px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center}
-.row{display:flex;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.row span{flex:1}
-.row button{background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px}
-summary{padding:14px 0;font-weight:600}
-@media(prefers-reduced-motion:reduce){.card{transition:none}}
-</style></head><body><main></main><nav></nav>
-<script>
-const $=s=>document.querySelector(s),main=$('main');
-let API=localStorage.api||'',TOKEN=localStorage.tok||'',cards=[],sel=[],view='home',iv,
-    seen=JSON.parse(localStorage.seen||'{}');
-const saveSeen=()=>localStorage.seen=JSON.stringify(seen);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const isAdm=()=>TOKEN||location.hash=='#admin';
-const pool=()=>cards.filter(c=>!seen[c.id]&&(!sel.length||sel.includes(c.cat)));
-const st=t=>{const e=$('#st');if(e)e.textContent=t};
-const EYE='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+<!DOCTYPE html>
+<html lang="fr">
 
-/* Stockage local (hors-ligne) */
-const db=new Promise(r=>{const q=indexedDB.open('bs',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
-const tx=async(m,f)=>{const d=await db;return new Promise((ok,ko)=>{const q=f(d.transaction('c',m).objectStore('c'));q.onsuccess=()=>ok(q.result);q.onerror=ko})};
-const all=()=>tx('readonly',o=>o.getAll()),put=c=>tx('readwrite',o=>o.put(c)),del=id=>tx('readwrite',o=>o.delete(id));
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <base target="_top">
+  <title>Black Stories</title>
 
-/* Synchronisation avec Google */
-async function sync(){
-  if(!API)return st('Ouvre l’adresse de l’app avec #admin pour régler l’URL.');
-  st('Synchronisation…');
-  try{
-    const list=await(await fetch(API)).json(),have=new Map((await all()).map(c=>[c.id,c])),ids=new Set(list.map(c=>c.id));
-    for(const c of have.values())if(!ids.has(c.id))await del(c.id);
-    const todo=list.filter(c=>!have.has(c.id)||have.get(c.id).fid!==c.fid);
-    for(const c of list)if(!todo.includes(c))await put({...c,img:have.get(c.id).img});
-    let i=0;
-    await Promise.all([0,1,2].map(async()=>{while(i<todo.length){const c=todo[i++],r=await(await fetch(`${API}?action=img&fid=${c.fid}`)).json();await put({...c,img:r.data})}}));
-    cards=await all();st('À jour.');
-    if(view=='home')home();if(view=='cat')catalog();
-  }catch(e){st('Hors-ligne : cartes déjà téléchargées.')}
-}
-async function post(b){return(await fetch(API,{method:'POST',body:JSON.stringify({token:TOKEN,...b})})).json()}
+  <style>
+    :root {
+      --bg: #191817;
+      --panel: #282624;
+      --paper: #f4f0e8;
+      --red: #b51e3d;
+      --muted: #aaa49c;
+      --line: #494540;
+    }
 
-/* Navigation */
-function nav(){$('nav').innerHTML=[['home','Jouer'],['cat','Cartes'],...(isAdm()?[['adm','Scanner']]:[])].map(([k,l])=>`<button class="${view==k?'on':''}" data-v="${k}">${l}</button>`).join('')}
-function go(v){clearInterval(iv);view=v;nav();({home,cat:catalog,adm:admin})[v]()}
-$('nav').onclick=e=>{const v=e.target.dataset.v;v&&go(v)};
-main.onclick=e=>{
-  const t=e.target.closest('button,.row');if(!t)return;const d=t.dataset;
-  if(d.k){sel=sel.includes(d.k)?sel.filter(x=>x!=d.k):[...sel,d.k];home()}
-  else if(d.u){delete seen[d.u];saveSeen();catalog()}
-  else if(d.d){if(confirm('Supprimer cette carte pour de bon ?'))post({action:'delete',id:d.d}).then(sync)}
-  else if(t.id=='draw'){const p=pool();p.length?play(p[Math.random()*p.length|0]):st('Plus aucune énigme dans cette sélection.')}
-  else if(t.id=='rs'){if(confirm('Remettre toutes les cartes en jeu ?')){seen={};saveSeen();catalog()}}
-  else if(t.id=='sy')sync();
-  else if(t.classList.contains('row'))play(cards.find(c=>c.id==d.id));
-};
+    * {
+      box-sizing: border-box
+    }
 
-/* Accueil : choix des catégories et tirage */
-function home(){
-  const cats=[...new Set(cards.map(c=>c.cat))].sort();sel=sel.filter(k=>cats.includes(k));
-  main.innerHTML=`<h1>Black Stories</h1><p class="mu">${cards.filter(c=>!seen[c.id]).length} énigmes à découvrir sur ${cards.length}</p>
-  <div class="chips">${cats.map(k=>`<button class="chip ${sel.includes(k)?'on':''}" data-k="${esc(k)}">${esc(k)} <small>${cards.filter(c=>c.cat==k&&!seen[c.id]).length}</small></button>`).join('')}</div>
-  <button class="main" id="draw">Tirer une carte</button><p class="mu" id="st"></p>`;
-}
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #fff;
+      font: 16px system-ui
+    }
 
-/* Une carte : chrono, retournement, baromètre */
-function play(c){
-  view='play';nav();const t0=Date.now();let el=0,score=0;
-  main.innerHTML=`<div class="top"><button class="ghost" id="bk">‹ Retour</button><b id="t">0:00</b></div>
-  <div class="scene"><div class="card" id="cd"><div class="face"><img src="${c.img}" alt=""><p>${esc(c.q)}</p></div>
-  <div class="face back"><p>${esc(c.a)}</p><div class="meter"><small>Précision des joueurs</small><div class="bars">${[1,2,3,4,5].map(i=>`<button data-s="${i}" style="height:${12+i*9}px" aria-label="Niveau ${i}"></button>`).join('')}</div></div></div></div></div>
-  <div class="bar" id="bar"><button class="round" id="rev" aria-label="Voir la solution">${EYE}</button></div>`;
-  iv=setInterval(()=>$('#t').textContent=fmt(el=(Date.now()-t0)/1000|0),500);
-  $('#bk').onclick=()=>go('home');
-  $('#rev').onclick=()=>{clearInterval(iv);$('#cd').classList.add('flip');
-    $('#bar').innerHTML=`<button class="main" id="fin">Terminer · ${fmt(el)}</button>`;
-    $('#fin').onclick=()=>{seen[c.id]={t:el,s:score};saveSeen();go('home')}};
-  $('.bars').onclick=e=>{const b=e.target.closest('button');if(!b)return;score=+b.dataset.s;
-    document.querySelectorAll('.bars button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=score))};
-}
+    header {
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      background: #191817f5;
+      z-index: 5
+    }
 
-/* Gestion des cartes */
-function catalog(){
-  const g={};cards.forEach(c=>(g[c.cat]??=[]).push(c));
-  main.innerHTML=`<h1>Cartes</h1><button class="ghost" id="rs">Tout remettre en jeu</button><button class="ghost" id="sy">Synchroniser</button><p class="mu" id="st"></p>`+
-  Object.keys(g).sort().map(k=>`<details open><summary>${esc(k)} <small>${g[k].filter(c=>!seen[c.id]).length}/${g[k].length}</small></summary>${g[k].map(c=>{const s=seen[c.id];
-    return`<div class="row" data-id="${c.id}"><span class="${s?'mu':''}">${esc(c.q.slice(0,70))}…</span>${s?`<small>${fmt(s.t)} · ${'▮'.repeat(s.s)||'–'}</small><button data-u="${c.id}">Revoir</button>`:''}${isAdm()?`<button data-d="${c.id}">✕</button>`:''}</div>`}).join('')}</details>`).join('');
-}
+    h1 {
+      font-size: 18px;
+      letter-spacing: 3px;
+      margin: 0
+    }
 
-/* Scanner (admin) : photo → recadrage de l'illustration → OCR → envoi */
-const lib=()=>window.Tesseract?Promise.resolve():new Promise(r=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=r;document.head.append(s)});
-const load=f=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});
-const toCv=(i,w=1600)=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
-const ocr=async c=>{await lib();const w=await Tesseract.createWorker('fra'),{data}=await w.recognize(c);await w.terminate();return data.text.replace(/\n(?!\n)/g,' ').replace(/ +/g,' ').trim()};
+    h2 {
+      font-size: 22px
+    }
 
-function admin(){
-  main.innerHTML=`<h1>Scanner</h1>
-  <details ${API&&TOKEN?'':'open'}><summary>Réglages</summary><input id="api" placeholder="URL Apps Script (…/exec)" value="${esc(API)}"><input id="tok" type="password" placeholder="Code admin" value="${esc(TOKEN)}"><button class="main" id="sv">Enregistrer</button></details>
-  <p class="mu">1. Photo de la face avant, puis entoure l’illustration du doigt.</p><input type="file" accept="image/*" id="f1"><canvas id="cv" width="4" height="3"></canvas>
-  <p class="mu">2. Photo de la face arrière.</p><input type="file" accept="image/*" id="f2"><p class="mu" id="msg"></p>
-  <input id="cat" list="cl" placeholder="Catégorie"><datalist id="cl">${[...new Set(cards.map(c=>c.cat))].map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
-  <textarea id="Q" rows="5" placeholder="Énigme"></textarea><textarea id="A" rows="5" placeholder="Solution"></textarea>
-  <canvas class="pv" id="pv" width="4" height="3"></canvas><button class="main" id="add">Ajouter la carte</button>`;
-  const say=t=>$('#msg').textContent=t,cv=$('#cv'),ctx=cv.getContext('2d');let front,rect,art;
-  $('#sv').onclick=()=>{API=$('#api').value.trim();TOKEN=$('#tok').value.trim();localStorage.api=API;localStorage.tok=TOKEN;nav();sync()};
-  const paint=()=>{ctx.drawImage(front,0,0);if(rect){ctx.lineWidth=cv.width/150;ctx.strokeStyle='#c8102e';ctx.fillStyle='#c8102e22';ctx.fillRect(rect.x,rect.y,rect.w,rect.h);ctx.strokeRect(rect.x,rect.y,rect.w,rect.h)}};
-  const pos=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
-  $('#f1').onchange=async e=>{front=toCv(await load(e.target.files[0]));cv.width=front.width;cv.height=front.height;rect=null;paint()};
-  cv.onpointerdown=e=>{if(!front)return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);rect={x,y,w:0,h:0}};
-  cv.onpointermove=e=>{if(!rect||!e.buttons)return;const[x,y]=pos(e);rect.w=x-rect.x;rect.h=y-rect.y;paint()};
-  cv.onpointerup=()=>rect&&Math.abs(rect.w)>30&&Math.abs(rect.h)>30&&extract();
-  async function extract(){
-    const r={x:Math.min(rect.x,rect.x+rect.w),y:Math.min(rect.y,rect.y+rect.h),w:Math.abs(rect.w),h:Math.abs(rect.h)},
-      k=Math.min(1,900/r.w),o=document.createElement('canvas');o.width=r.w*k;o.height=r.h*k;
-    const x=o.getContext('2d');x.drawImage(front,r.x,r.y,r.w,r.h,0,0,o.width,o.height);
-    const d=x.getImageData(0,0,o.width,o.height),p=d.data;
-    for(let i=0;i<p.length;i+=4){ // fond blanc → transparent, encre noire/rouge conservée
-      const a=(255-Math.min(p[i],p[i+1],p[i+2]))/255;if(a<.08){p[i+3]=0;continue}
-      for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,(p[i+j]-255*(1-a))/a));p[i+3]=Math.min(255,a*300)}
-    x.putImageData(d,0,0);art=o.toDataURL('image/png');
-    $('#pv').width=o.width;$('#pv').height=o.height;$('#pv').getContext('2d').drawImage(o,0,0);
-    const t=document.createElement('canvas');t.width=front.width;t.height=front.height; // OCR sans l'illustration
-    const c=t.getContext('2d');c.drawImage(front,0,0);c.fillStyle='#fff';c.fillRect(r.x,r.y,r.w,r.h);
-    say('Lecture du texte…');$('#Q').value=await ocr(t);say('Vérifie le texte avant d’ajouter.');
-  }
-  $('#f2').onchange=async e=>{say('Lecture du texte…');$('#A').value=await ocr(toCv(await load(e.target.files[0])));say('Vérifie le texte avant d’ajouter.')};
-  $('#add').onclick=async()=>{
-    const b={action:'add',cat:$('#cat').value.trim(),q:$('#Q').value.trim(),a:$('#A').value.trim(),img:art};
-    if(!API||!b.cat||!b.q||!b.a||!art)return say('Il manque l’URL, la catégorie, un texte ou l’illustration.');
-    say('Envoi…');
-    try{const r=await post(b);if(!r.ok)throw r.error;await sync();admin();$('#msg').textContent='Carte ajoutée.'}catch(e){say('Échec : '+e)}
-  };
-}
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 20px 15px 70px
+    }
 
-(async()=>{cards=await all();go('home');if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');sync()})();
-</script></body></html>
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      background: var(--red);
+      color: white;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    button.secondary {
+      background: #494540
+    }
+
+    button.outline {
+      background: transparent;
+      border: 1px solid var(--line)
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #1d1c1b;
+      color: white;
+      font: inherit
+    }
+
+    textarea {
+      resize: vertical
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 5px;
+      color: #ddd
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    .panel {
+      background: var(--panel);
+      padding: 17px;
+      border-radius: 14px;
+      margin: 14px 0
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .between {
+      justify-content: space-between
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 13px
+    }
+
+    .group {
+      padding: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      text-align: left;
+      overflow: hidden
+    }
+
+    .group img {
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+      display: block
+    }
+
+    .group b {
+      display: block;
+      padding: 12px
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px
+    }
+
+    .cardMini {
+      background: var(--paper);
+      color: #191817;
+      text-align: left;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      border: 7px solid #e6dfd3
+    }
+
+    .cardMini h3 {
+      font: 700 21px Georgia;
+      margin: 5px 0
+    }
+
+    .cardMini p {
+      font-size: 14px
+    }
+
+    .cardMini img {
+      max-height: 120px;
+      max-width: 100%;
+      object-fit: contain;
+      margin-top: auto
+    }
+
+    .playing {
+      background: var(--paper);
+      color: #191817;
+      border: 9px solid #e6dfd3;
+      border-radius: 20px;
+      padding: 22px;
+      max-width: 530px;
+      min-height: 540px;
+      margin: 18px auto;
+      display: flex;
+      flex-direction: column
+    }
+
+    .playing h2 {
+      font: 700 28px Georgia;
+      color: #191817
+    }
+
+    .playing p {
+      white-space: pre-wrap;
+      line-height: 1.55
+    }
+
+    .playing img {
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      margin: auto
+    }
+
+    .playBottom {
+      margin-top: auto
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 12px
+    }
+
+    .timer {
+      font-size: 25px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px
+    }
+
+    .preview {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      margin: 8px
+    }
+
+    .crop {
+      width: 100%;
+      max-height: 350px;
+      background: #333;
+      touch-action: none
+    }
+
+    .drop {
+      padding: 12px;
+      border: 1px dashed #777;
+      border-radius: 10px;
+      margin-top: 8px
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px
+    }
+
+    .stat {
+      background: #37332f;
+      padding: 14px;
+      border-radius: 10px
+    }
+
+    .stat strong {
+      font-size: 24px;
+      display: block
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: #000b;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 15px
+    }
+
+    .modalBox {
+      background: var(--panel);
+      padding: 22px;
+      border-radius: 16px;
+      width: min(100%, 440px)
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 12px 0
+    }
+
+    .notice {
+      background: #3a352f;
+      padding: 12px;
+      border-radius: 9px;
+      color: #e8dfd1
+    }
+
+    @media(max-width:650px) {
+      .grid2 {
+        grid-template-columns: 1fr
+      }
+
+      .playing {
+        min-height: 500px;
+        padding: 17px
+      }
+
+      header {
+        padding: 12px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <iframe id="blackStoriesBridge"
+    src="https://script.google.com/macros/s/AKfycbwDBzrmA64_iJiHqxzoOkjBi5aKNA6TH_o7MlwBgcDxMOiYVWEaewR6d56uwCChSueq/exec?mode=bridge"
+    style="display:none" title="Black Stories API">
+  </iframe>
+  <header>
+    <h1>BLACK STORIES</h1>
+    <div class="row">
+      <button class="outline" id="offlineButton">Hors-ligne</button>
+      <button class="outline" id="statsButton">Stats</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- CONNEXION -->
+    <section id="login">
+      <div class="panel" style="max-width:430px;margin:10vh auto">
+        <h2>Bienvenue dans Black Stories</h2>
+        <p class="muted">Entre le code d'accès pour consulter les énigmes.</p>
+        <label>Code d'accès</label>
+        <input id="accessCode" type="password">
+        <div class="toolbar">
+          <button id="loginButton">Se connecter</button>
+        </div>
+        <p id="loginError" class="muted"></p>
+      </div>
+    </section>
+
+    <!-- ACCUEIL -->
+    <section id="home" class="hidden">
+      <div class="row between">
+        <h2>Les groupes</h2>
+        <button class="outline" id="reload">Actualiser</button>
+      </div>
+      <div class="gallery" id="groups"></div>
+
+      <div class="row between" style="margin-top:30px">
+        <h2 id="cardsTitle">Toutes les énigmes</h2>
+        <button class="outline" id="allCards">Tout afficher</button>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- JEU -->
+    <section id="game" class="hidden">
+      <button class="secondary" id="backHome">← Retour</button>
+      <div class="muted" id="groupName"></div>
+
+      <article class="playing" id="playingCard"></article>
+
+      <div class="actions">
+        <button id="reveal">◉ Voir la solution</button>
+        <button class="secondary hidden" id="conceal">Revenir au recto</button>
+      </div>
+
+      <div class="actions">
+        <span class="timer" id="timer">00:00</span>
+        <button id="timerButton">Démarrer</button>
+        <button class="secondary" id="finish">Terminer</button>
+      </div>
+    </section>
+
+    <!-- STATISTIQUES -->
+    <section id="statistics" class="hidden">
+      <button class="secondary" id="statsBack">← Retour</button>
+      <h2>Statistiques locales</h2>
+      <div class="stats" id="statsSummary"></div>
+      <h3>Historique</h3>
+      <div id="history"></div>
+      <button class="outline" id="clearStats">Effacer les statistiques</button>
+    </section>
+
+    <!-- HORS LIGNE -->
+    <section id="offline" class="hidden">
+      <button class="secondary" id="offlineBack">← Retour</button>
+      <h2>Mes groupes téléchargés</h2>
+      <p class="muted">Les groupes sélectionnés et leurs images sont conservés sur cet appareil.</p>
+      <div id="offlineGroups"></div>
+    </section>
+
+    <!-- ADMINISTRATION -->
+    <section id="admin" class="hidden">
+      <div class="row between">
+        <h2>Gestion des cartes</h2>
+        <button class="secondary" id="adminClose">Fermer</button>
+      </div>
+
+      <div class="panel">
+        <h3>Créer un groupe</h3>
+        <label>Nom du groupe</label>
+        <input id="groupInput">
+        <label>Illustration de couverture</label>
+        <input id="groupCoverInput" type="file" accept="image/*">
+        <button id="createGroup" style="margin-top:12px">Créer le groupe</button>
+      </div>
+
+      <div class="row between">
+        <h3>Cartes existantes</h3>
+        <button id="newCard">+ Nouvelle carte</button>
+      </div>
+      <div id="adminCards"></div>
+
+      <div id="editor" class="panel hidden">
+        <h2 id="editorTitle">Nouvelle carte</h2>
+
+        <label>Groupe</label>
+        <select id="cardGroup"></select>
+
+        <div class="grid2">
+          <div>
+            <h3>RECTO — ÉNIGME</h3>
+            <label>Titre</label>
+            <input id="frontTitle">
+            <label>Texte de l'énigme</label>
+            <textarea id="riddle" rows="7"></textarea>
+            <label>Photo du recto</label>
+            <input id="frontFile" type="file" accept="image/*">
+            <button class="secondary" id="ocrFront" style="margin-top:8px">OCR du recto</button>
+
+            <div class="drop">
+              <p class="muted">Photo originale</p>
+              <img id="frontPreview" class="preview">
+              <p class="muted">Trace un rectangle autour de l'illustration.</p>
+              <canvas id="frontCanvas" class="crop hidden"></canvas>
+              <button class="secondary" id="extractFront">Extraire l'illustration</button>
+              <p class="muted">Résultat détouré</p>
+              <img id="frontResult" class="preview">
+            </div>
+          </div>
+
+          <div>
+            <h3>VERSO — SOLUTION</h3>
+            <label>Titre de la solution</label>
+            <input id="solutionTitle">
+            <label>Explication de la solution</label>
+            <textarea id="solution" rows="7"></textarea>
+            <label>Photo du verso</label>
+            <input id="backFile" type="file" accept="image/*">
+            <button class="secondary" id="ocrBack" style="margin-top:8px">OCR du verso</button>
+
+            <div class="drop">
+              <p class="muted">Photo originale</p>
+              <img id="backPreview" class="preview">
+              <p class="muted">Trace un rectangle autour de l'illustration.</p>
+              <canvas id="backCanvas" class="crop hidden"></canvas>
+              <button class="secondary" id="extractBack">Extraire l'illustration</button>
+              <p class="muted">Résultat détouré</p>
+              <img id="backResult" class="preview">
+            </div>
+          </div>
+        </div>
+
+        <p class="notice">Le détourage retire automatiquement une partie du papier clair. Les contours sont à contrôler
+          avant validation. Les zones blanches à l'intérieur d'un dessin peuvent également devenir transparentes.</p>
+
+        <div class="toolbar">
+          <button id="saveCard">Enregistrer</button>
+          <button class="secondary" id="cancelEdit">Annuler</button>
+        </div>
+        <p id="editorMessage" class="muted"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FIN DE PARTIE -->
+  <div class="modal hidden" id="finishModal">
+    <div class="modalBox">
+      <h2>Énigme terminée !</h2>
+      <p>Temps écoulé : <strong id="finalTime"></strong></p>
+      <label>Baromètre de difficulté : <b id="difficultyValue">3</b>/5</label>
+      <input type="range" min="1" max="5" value="3" id="difficulty">
+      <div class="toolbar">
+        <button id="saveResult">Enregistrer</button>
+        <button class="secondary" id="review">Revoir la carte</button>
+        <button class="secondary" id="next">Carte suivante</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ------------------------------------------------
+       VARIABLES
+    ------------------------------------------------ */
+
+    const $ = id => document.getElementById(id);
+
+    let token = '';
+    let role = 'public';
+    let groups = [];
+    let cards = [];
+    let filteredCards = [];
+    let currentCard = null;
+    let currentGroup = '';
+    let solutionVisible = false;
+
+    let elapsed = 0;
+    let startedAt = 0;
+    let paused = true;
+    let timerInterval = null;
+
+    let editingId = null;
+    let frontImageData = '';
+    let backImageData = '';
+    let cropData = {};
+
+    /* ------------------------------------------------
+       COMMUNICATION APPS SCRIPT
+    ------------------------------------------------ */
+
+
+    const API_FRAME = document.getElementById('blackStoriesBridge');
+
+    let bridgeReady = false;
+    let bridgeQueue = [];
+    const bridgeRequests = new Map();
+
+    function serverCall(action, ...args) {
+      let payload = {};
+
+      switch (action) {
+        case 'publicLogin':
+        case 'adminLogin':
+          payload.code = args[0];
+          break;
+
+        case 'getData':
+          payload.token = args[0];
+          break;
+
+        case 'saveGroup':
+          payload.token = args[0];
+          payload.data = args[1];
+          break;
+
+        case 'deleteGroup':
+        case 'deleteCard':
+          payload.token = args[0];
+          payload.id = args[1];
+          break;
+
+        case 'saveCard':
+          payload.token = args[0];
+          payload.data = args[1];
+          break;
+
+        case 'recognizeText':
+          payload.token = args[0];
+          payload.imageData = args[1];
+          break;
+
+        default:
+          return Promise.reject(new Error('Action inconnue : ' + action));
+      }
+
+      return new Promise((resolve, reject) => {
+        const requestId = crypto.randomUUID();
+
+        const request = {
+          type: 'BLACKSTORIES_REQUEST',
+          requestId,
+          action,
+          payload
+        };
+
+        const timeout = setTimeout(() => {
+          bridgeRequests.delete(requestId);
+          reject(new Error('Délai dépassé. Vérifie la connexion.'));
+        }, 120000);
+
+        bridgeRequests.set(requestId, {
+          resolve,
+          reject,
+          timeout,
+          request
+        });
+
+        if (bridgeReady) {
+          sendBridgeRequest(request);
+        } else {
+          bridgeQueue.push(request);
+        }
+      });
+    }
+
+    function sendBridgeRequest(request) {
+      API_FRAME.contentWindow.postMessage(request, '*');
+    }
+
+    window.addEventListener('message', event => {
+      if (event.source !== API_FRAME.contentWindow) return;
+
+      const message = event.data;
+
+      if (!message) return;
+
+      if (message.type === 'BLACKSTORIES_BRIDGE_READY') {
+        bridgeReady = true;
+
+        const queue = bridgeQueue;
+        bridgeQueue = [];
+
+        queue.forEach(sendBridgeRequest);
+        return;
+      }
+
+      if (message.type !== 'BLACKSTORIES_RESPONSE') return;
+
+      const pending = bridgeRequests.get(message.requestId);
+      if (!pending) return;
+
+      clearTimeout(pending.timeout);
+      bridgeRequests.delete(message.requestId);
+
+      if (message.success) {
+        pending.resolve(message.result);
+      } else {
+        pending.reject(new Error(message.error || 'Erreur serveur'));
+      }
+    });
+
+
+    function display(section) {
+      ['login', 'home', 'game', 'statistics', 'offline', 'admin']
+        .forEach(id => $(id).classList.toggle('hidden', id !== section));
+    }
+
+    function escapeHTML(value) {
+      return String(value || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;',
+        '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function formatTime(ms) {
+      const seconds = Math.floor(ms / 1000);
+      return String(Math.floor(seconds / 60)).padStart(2, '0')
+        + ':' + String(seconds % 60).padStart(2, '0');
+    }
+
+    function setBusy(on) {
+      document.body.style.cursor = on ? 'wait' : 'default';
+    }
+
+    /* ------------------------------------------------
+       CONNEXION
+    ------------------------------------------------ */
+
+    async function login() {
+      setBusy(true);
+      try {
+        const result = await serverCall(
+          'publicLogin', $('accessCode').value
+        );
+        token = result.token;
+        role = 'public';
+        sessionStorage.setItem('bsToken', token);
+        await loadData();
+        display('home');
+      } catch (error) {
+        $('loginError').textContent = error.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    /* ------------------------------------------------
+       CHARGEMENT
+    ------------------------------------------------ */
+
+    async function loadData() {
+      setBusy(true);
+      try {
+        const data = await serverCall('getData', token);
+        groups = data.groups || [];
+        cards = data.cards || [];
+        renderHome();
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function renderHome() {
+      $('groups').innerHTML = groups.map(group => `
+  <button class="group" data-group="${escapeHTML(group.id)}">
+   ${group.cover ? `<img src="${group.cover}" alt="">` : ''}
+   <b>${escapeHTML(group.name)}</b>
+  </button>
+ `).join('');
+
+      document.querySelectorAll('[data-group]').forEach(button => {
+        button.onclick = () => renderCards(button.dataset.group);
+      });
+
+      renderCards(currentGroup);
+    }
+
+    function renderCards(groupId = '') {
+      currentGroup = groupId;
+
+      filteredCards = groupId
+        ? cards.filter(c => String(c.groupId) === String(groupId))
+        : cards;
+
+      const group = groups.find(g => String(g.id) === String(groupId));
+
+      $('cardsTitle').textContent =
+        group ? group.name : 'Toutes les énigmes';
+
+      $('cards').innerHTML = filteredCards.map(card => `
+  <button class="cardMini" data-card="${escapeHTML(card.id)}">
+   <h3>${escapeHTML(card.title)}</h3>
+   <p>${escapeHTML(card.riddleText)}</p>
+   ${card.frontImage ? `<img src="${card.frontImage}" alt="">` : ''}
+  </button>
+ `).join('') || '<p class="muted">Aucune carte.</p>';
+
+      document.querySelectorAll('[data-card]').forEach(button => {
+        button.onclick = () => startCard(button.dataset.card);
+      });
+    }
+
+    /* ------------------------------------------------
+       JEU
+    ------------------------------------------------ */
+
+    function startCard(id) {
+      currentCard = cards.find(c => String(c.id) === String(id));
+      if (!currentCard) return;
+
+      elapsed = 0;
+      paused = true;
+      clearInterval(timerInterval);
+
+      $('timer').textContent = '00:00';
+      $('timerButton').textContent = 'Démarrer';
+
+      solutionVisible = false;
+
+      renderPlaying();
+      $('reveal').classList.remove('hidden');
+      $('conceal').classList.add('hidden');
+
+      const group = groups.find(g => String(g.id) === String(currentCard.groupId));
+      $('groupName').textContent = group ? group.name : '';
+
+      display('game');
+    }
+
+    function renderPlaying() {
+      const c = currentCard;
+
+      if (!solutionVisible) {
+        $('playingCard').innerHTML = `
+   <h2>${escapeHTML(c.title)}</h2>
+   <p>${escapeHTML(c.riddleText)}</p>
+   ${c.frontImage ? `<img src="${c.frontImage}" alt="Illustration de l'énigme">` : ''}
+   <div class="playBottom muted">RECTO — ÉNIGME</div>
+  `;
+      } else {
+        $('playingCard').innerHTML = `
+   ${c.solutionTitle ? `<h2>${escapeHTML(c.solutionTitle)}</h2>` : ''}
+   ${c.backImage ? `<img src="${c.backImage}" alt="Illustration de la solution">` : ''}
+   <div class="playBottom">
+    <p>${escapeHTML(c.solutionText)}</p>
+    <div class="muted">VERSO — SOLUTION</div>
+   </div>
+  `;
+      }
+    }
+
+    function toggleTimer() {
+      if (paused) {
+        startedAt = Date.now();
+        paused = false;
+
+        timerInterval = setInterval(() => {
+          $('timer').textContent = formatTime(
+            elapsed + Date.now() - startedAt
+          );
+        }, 200);
+
+        $('timerButton').textContent = 'Pause';
+
+      } else {
+        elapsed += Date.now() - startedAt;
+        paused = true;
+        clearInterval(timerInterval);
+
+        $('timer').textContent = formatTime(elapsed);
+        $('timerButton').textContent = 'Reprendre';
+      }
+    }
+
+    function finishGame() {
+      if (!paused) {
+        elapsed += Date.now() - startedAt;
+        paused = true;
+        clearInterval(timerInterval);
+      }
+
+      $('finalTime').textContent = formatTime(elapsed);
+      $('difficulty').value = 3;
+      $('difficultyValue').textContent = 3;
+      $('finishModal').classList.remove('hidden');
+    }
+
+    /* ------------------------------------------------
+       STATISTIQUES LOCALES
+    ------------------------------------------------ */
+
+    function getStats() {
+      return JSON.parse(localStorage.getItem('bsStats') || '[]');
+    }
+
+    function saveStats(stats) {
+      localStorage.setItem('bsStats', JSON.stringify(stats));
+    }
+
+    function saveResult() {
+      const stats = getStats();
+
+      stats.push({
+        cardId: currentCard.id,
+        title: currentCard.title,
+        groupId: currentCard.groupId,
+        duration: elapsed,
+        difficulty: Number($('difficulty').value),
+        date: new Date().toISOString()
+      });
+
+      saveStats(stats);
+      $('finishModal').classList.add('hidden');
+      showStatistics();
+    }
+
+    function showStatistics() {
+      const stats = getStats();
+
+      const avgTime = stats.length
+        ? stats.reduce((sum, s) => sum + s.duration, 0) / stats.length
+        : 0;
+
+      const avgDifficulty = stats.length
+        ? stats.reduce((sum, s) => sum + s.difficulty, 0) / stats.length
+        : 0;
+
+      $('statsSummary').innerHTML = `
+  <div class="stat"><strong>${stats.length}</strong>Parties</div>
+  <div class="stat"><strong>${formatTime(avgTime)}</strong>Temps moyen</div>
+  <div class="stat"><strong>${stats.length ? avgDifficulty.toFixed(1) + '/5' : '—'}</strong>Difficulté moyenne</div>
+  <div class="stat"><strong>${new Set(stats.map(s => s.cardId)).size}</strong>Cartes jouées</div>
+ `;
+
+      $('history').innerHTML = stats.slice().reverse().map(s => `
+  <div class="panel">
+   <b>${escapeHTML(s.title)}</b>
+   <div class="muted">
+    ${new Date(s.date).toLocaleString('fr-FR')}
+    · ${formatTime(s.duration)}
+    · Baromètre ${s.difficulty}/5
+   </div>
+  </div>
+ `).join('');
+
+      display('statistics');
+    }
+
+    /* ------------------------------------------------
+       BASE LOCALE INDEXEDDB
+    ------------------------------------------------ */
+
+    const DB_NAME = 'BlackStoriesOffline';
+    const DB_VERSION = 1;
+
+    function openLocalDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('groups')) {
+            db.createObjectStore('groups', { keyPath: 'id' });
+          }
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function localGetAll() {
+      const db = await openLocalDB();
+
+      return new Promise((resolve, reject) => {
+        const request = db.transaction('groups').objectStore('groups').getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function cacheGroup(groupId) {
+      const group = groups.find(g => String(g.id) === String(groupId));
+      const groupCards = cards.filter(c => String(c.groupId) === String(groupId));
+
+      if (!group) return;
+
+      const images = [group.cover, ...groupCards.flatMap(c => [
+        c.frontImage, c.backImage
+      ])].filter(Boolean);
+
+      const localImages = {};
+
+      for (const url of images) {
+        try {
+          const response = await fetch(url);
+          if (response.ok) {
+            const blob = await response.blob();
+            localImages[url] = await new Promise(resolve => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.readAsDataURL(blob);
+            });
+          }
+        } catch (e) {
+          console.warn('Image non téléchargée', url);
+        }
+      }
+
+      const db = await openLocalDB();
+
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction('groups', 'readwrite');
+
+        transaction.objectStore('groups').put({
+          id: String(group.id),
+          group: group,
+          cards: groupCards,
+          images: localImages,
+          downloadedAt: new Date().toISOString()
+        });
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    }
+
+    async function removeCachedGroup(id) {
+      const db = await openLocalDB();
+
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction('groups', 'readwrite');
+        transaction.objectStore('groups').delete(String(id));
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    }
+
+    async function renderOffline() {
+      const saved = await localGetAll();
+      const ids = saved.map(g => g.id);
+
+      $('offlineGroups').innerHTML = groups.map(g => `
+  <div class="panel row between">
+   <b>${escapeHTML(g.name)}</b>
+   <button data-offline="${escapeHTML(g.id)}">
+    ${ids.includes(String(g.id)) ? 'Retirer' : 'Télécharger'}
+   </button>
+  </div>
+ `).join('');
+
+      document.querySelectorAll('[data-offline]').forEach(button => {
+        button.onclick = async () => {
+          const id = button.dataset.offline;
+
+          if (ids.includes(id)) {
+            await removeCachedGroup(id);
+          } else {
+            button.textContent = 'Téléchargement…';
+            await cacheGroup(id);
+          }
+
+          await renderOffline();
+        };
+      });
+    }
+
+    /* ------------------------------------------------
+       ADMINISTRATION
+    ------------------------------------------------ */
+
+    async function openAdmin() {
+      const code = prompt('Code administrateur');
+      if (!code) return;
+
+      try {
+        const result = await serverCall('adminLogin', code);
+        token = result.token;
+        role = 'admin';
+
+        await loadData();
+        renderAdmin();
+        display('admin');
+
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function renderAdmin() {
+      $('cardGroup').innerHTML = groups.map(g => `
+  <option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>
+ `).join('');
+
+      $('adminCards').innerHTML = cards.map(c => `
+  <div class="panel row between">
+   <b>${escapeHTML(c.title)}</b>
+   <button class="secondary" data-edit="${escapeHTML(c.id)}">Modifier</button>
+   <button class="outline" data-delete="${escapeHTML(c.id)}">Supprimer</button>
+  </div>
+ `).join('');
+
+      document.querySelectorAll('[data-edit]').forEach(b => {
+        b.onclick = () => editCard(b.dataset.edit);
+      });
+
+      document.querySelectorAll('[data-delete]').forEach(b => {
+        b.onclick = async () => {
+          if (confirm('Supprimer cette carte ?')) {
+            await serverCall('deleteCard', token, b.dataset.delete);
+            await loadData();
+            renderAdmin();
+          }
+        };
+      });
+    }
+
+    async function fileData(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function createGroup() {
+      try {
+        const name = $('groupInput').value.trim();
+        if (!name) throw new Error('Nom obligatoire.');
+
+        let cover = '';
+        const file = $('groupCoverInput').files[0];
+
+        if (file) cover = await fileData(file);
+
+        await serverCall('saveGroup', token, { name, cover });
+        await loadData();
+        renderAdmin();
+
+        $('groupInput').value = '';
+        $('groupCoverInput').value = '';
+
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function resetEditor() {
+      editingId = null;
+      frontImageData = '';
+      backImageData = '';
+
+      $('editorTitle').textContent = 'Nouvelle carte';
+
+      ['frontTitle', 'riddle', 'solutionTitle', 'solution']
+        .forEach(id => $(id).value = '');
+
+      ['frontPreview', 'backPreview', 'frontResult', 'backResult']
+        .forEach(id => $(id).src = '');
+
+      $('frontFile').value = '';
+      $('backFile').value = '';
+
+      $('cardGroup').value = groups.length ? groups[0].id : '';
+    }
+
+    function newCard() {
+      resetEditor();
+      $('editor').classList.remove('hidden');
+    }
+
+    function editCard(id) {
+      const c = cards.find(card => String(card.id) === String(id));
+      if (!c) return;
+
+      resetEditor();
+
+      editingId = c.id;
+
+      $('editorTitle').textContent = 'Modifier la carte';
+      $('cardGroup').value = c.groupId;
+      $('frontTitle').value = c.title;
+      $('riddle').value = c.riddleText;
+      $('solutionTitle').value = c.solutionTitle || '';
+      $('solution').value = c.solutionText;
+
+      frontImageData = c.frontImage || '';
+      backImageData = c.backImage || '';
+
+      $('frontResult').src = frontImageData;
+      $('backResult').src = backImageData;
+
+      $('editor').classList.remove('hidden');
+      $('editor').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ------------------------------------------------
+       PHOTOS ET DETOURAGE MANUEL
+    ------------------------------------------------ */
+
+    async function loadPhoto(side) {
+      const file = $(side + 'File').files[0];
+      if (!file) return;
+
+      const data = await fileData(file);
+
+      $(side + 'Preview').src = data;
+
+      const image = new Image();
+
+      image.onload = () => {
+        const canvas = $(side + 'Canvas');
+        const scale = Math.min(1, 650 / image.width);
+
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+
+        canvas.getContext('2d').drawImage(
+          image, 0, 0, canvas.width, canvas.height
+        );
+
+        canvas.classList.remove('hidden');
+
+        cropData[side] = {
+          image: image,
+          scale: scale,
+          start: null,
+          rect: null
+        };
+      };
+
+      image.src = data;
+    }
+
+    function point(canvas, event) {
+      const rect = canvas.getBoundingClientRect();
+
+      return {
+        x: (event.clientX - rect.left) * canvas.width / rect.width,
+        y: (event.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+
+    function drawCrop(side) {
+      const canvas = $(side + 'Canvas');
+      const state = cropData[side];
+
+      if (!state) return;
+
+      const ctx = canvas.getContext('2d');
+
+      ctx.drawImage(state.image, 0, 0, canvas.width, canvas.height);
+
+      if (state.rect) {
+        ctx.strokeStyle = '#ff3157';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+
+        ctx.strokeRect(
+          state.rect.x, state.rect.y,
+          state.rect.w, state.rect.h
+        );
+
+        ctx.setLineDash([]);
+      }
+    }
+
+    ['front', 'back'].forEach(side => {
+      const canvas = $(side + 'Canvas');
+
+      canvas.addEventListener('pointerdown', event => {
+        const state = cropData[side];
+        if (!state) return;
+
+        canvas.setPointerCapture(event.pointerId);
+
+        state.start = point(canvas, event);
+        state.rect = {
+          x: state.start.x, y: state.start.y, w: 0, h: 0
+        };
+      });
+
+      canvas.addEventListener('pointermove', event => {
+        const state = cropData[side];
+        if (!state || !state.start) return;
+
+        const p = point(canvas, event);
+
+        state.rect = {
+          x: Math.min(p.x, state.start.x),
+          y: Math.min(p.y, state.start.y),
+          w: Math.abs(p.x - state.start.x),
+          h: Math.abs(p.y - state.start.y)
+        };
+
+        drawCrop(side);
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (cropData[side]) cropData[side].start = null;
+      });
+    });
+
+    function extractIllustration(side) {
+      const state = cropData[side];
+
+      if (!state || !state.rect || state.rect.w < 15 || state.rect.h < 15) {
+        alert('Trace un rectangle autour de l’illustration.');
+        return;
+      }
+
+      const r = state.rect;
+      const scale = state.scale;
+
+      const x = Math.round(r.x / scale);
+      const y = Math.round(r.y / scale);
+      const w = Math.round(r.w / scale);
+      const h = Math.round(r.h / scale);
+
+      const canvas = document.createElement('canvas');
+
+      canvas.width = w;
+      canvas.height = h;
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      ctx.drawImage(state.image, x, y, w, h);
+
+      const pixels = ctx.getImageData(0, 0, w, h);
+      const d = pixels.data;
+
+      // Suppression progressive du papier blanc ou ivoire.
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i + 1], B = d[i + 2];
+        const brightness = (R + G + B) / 3;
+        const saturation = Math.max(R, G, B) - Math.min(R, G, B);
+
+        if (brightness > 190 && saturation < 65) {
+          d[i + 3] = Math.min(
+            d[i + 3],
+            Math.max(0, Math.round((220 - brightness) * 6))
+          );
+        }
+      }
+
+      ctx.putImageData(pixels, 0, 0);
+
+      const result = canvas.toDataURL('image/png');
+
+      if (side === 'front') {
+        frontImageData = result;
+        $('frontResult').src = result;
+      } else {
+        backImageData = result;
+        $('backResult').src = result;
+      }
+    }
+
+    /* ------------------------------------------------
+       OCR
+    ------------------------------------------------ */
+
+    async function runOCR(side) {
+      const file = $(side + 'File').files[0];
+
+      if (!file) {
+        alert('Sélectionne d’abord une photo.');
+        return;
+      }
+
+      try {
+        setBusy(true);
+
+        const data = await fileData(file);
+
+        const result = await serverCall(
+          'recognizeText', token, data
+        );
+
+        if (side === 'front') $('riddle').value = result.text;
+        else $('solution').value = result.text;
+
+        $('editorMessage').textContent =
+          'OCR terminé. Relis et corrige le texte avant validation.';
+
+      } catch (e) {
+        $('editorMessage').textContent = e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    /* ------------------------------------------------
+       ENREGISTREMENT CARTE
+    ------------------------------------------------ */
+
+    async function saveCard() {
+      try {
+        setBusy(true);
+
+        const data = {
+          id: editingId,
+          groupId: $('cardGroup').value,
+          title: $('frontTitle').value.trim(),
+          riddleText: $('riddle').value.trim(),
+          solutionTitle: $('solutionTitle').value.trim(),
+          solutionText: $('solution').value.trim(),
+          frontImage: frontImageData,
+          backImage: backImageData
+        };
+
+        await serverCall('saveCard', token, data);
+
+        await loadData();
+        renderAdmin();
+
+        $('editor').classList.add('hidden');
+
+      } catch (e) {
+        $('editorMessage').textContent = e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    /* ------------------------------------------------
+       EVENEMENTS
+    ------------------------------------------------ */
+
+    $('loginButton').onclick = login;
+    $('accessCode').onkeydown = e => { if (e.key === 'Enter') login() };
+
+    $('reload').onclick = loadData;
+    $('allCards').onclick = () => renderCards();
+
+    $('backHome').onclick = () => display('home');
+
+    $('reveal').onclick = () => {
+      solutionVisible = true;
+      renderPlaying();
+      $('reveal').classList.add('hidden');
+      $('conceal').classList.remove('hidden');
+    };
+
+    $('conceal').onclick = () => {
+      solutionVisible = false;
+      renderPlaying();
+      $('conceal').classList.add('hidden');
+      $('reveal').classList.remove('hidden');
+    };
+
+    $('timerButton').onclick = toggleTimer;
+    $('finish').onclick = finishGame;
+
+    $('difficulty').oninput = e => {
+      $('difficultyValue').textContent = e.target.value;
+    };
+
+    $('saveResult').onclick = saveResult;
+
+    $('review').onclick = () => {
+      $('finishModal').classList.add('hidden');
+      solutionVisible = true;
+      renderPlaying();
+      $('reveal').classList.add('hidden');
+      $('conceal').classList.remove('hidden');
+    };
+
+    $('next').onclick = () => {
+      $('finishModal').classList.add('hidden');
+
+      const list = filteredCards.length ? filteredCards : cards;
+      const index = list.findIndex(c => c.id === currentCard.id);
+      const next = list[(index + 1) % list.length];
+
+      if (next) startCard(next.id);
+    };
+
+    $('statsButton').onclick = showStatistics;
+    $('statsBack').onclick = () => display('home');
+
+    $('clearStats').onclick = () => {
+      if (confirm('Effacer les statistiques de cet appareil ?')) {
+        localStorage.removeItem('bsStats');
+        showStatistics();
+      }
+    };
+
+    $('offlineButton').onclick = async () => {
+      await renderOffline();
+      display('offline');
+    };
+
+    $('offlineBack').onclick = () => display('home');
+
+    $('createGroup').onclick = createGroup;
+    $('newCard').onclick = newCard;
+    $('saveCard').onclick = saveCard;
+
+    $('cancelEdit').onclick = () => {
+      $('editor').classList.add('hidden');
+    };
+
+    $('adminClose').onclick = () => display('home');
+
+    $('frontFile').onchange = () => loadPhoto('front');
+    $('backFile').onchange = () => loadPhoto('back');
+
+    $('extractFront').onclick = () => extractIllustration('front');
+    $('extractBack').onclick = () => extractIllustration('back');
+
+    $('ocrFront').onclick = () => runOCR('front');
+    $('ocrBack').onclick = () => runOCR('back');
+
+    /* ------------------------------------------------
+       ACCES ADMINISTRATEUR
+    ------------------------------------------------ */
+
+    // Raccourci propriétaire : Ctrl + Maj + A.
+    // Les opérations sensibles restent contrôlées côté serveur.
+
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey && event.shiftKey &&
+        event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        openAdmin();
+      }
+    });
+
+    /* ------------------------------------------------
+       DEMARRAGE
+    ------------------------------------------------ */
+
+    (async () => {
+      const savedToken = sessionStorage.getItem('bsToken');
+
+      if (savedToken) {
+        token = savedToken;
+
+        try {
+          await loadData();
+          display('home');
+        } catch (e) {
+          sessionStorage.removeItem('bsToken');
+          display('login');
+        }
+      } else {
+        display('login');
+      }
+    })();
+
+  </script>
+</body>
+
+</html>

@@ -1,52 +1,457 @@
-// À lier à un Google Sheet (Extensions > Apps Script). Lance setup() une fois, puis change ADMIN_TOKEN
-// dans Paramètres du projet > Propriétés du script. Déploiement : Application Web, exécuter en tant que
-// "moi", accès "tout le monde".
-const SHEET = 'Cartes', P = PropertiesService.getScriptProperties();
 
-function setup() {
-  P.setProperty('ADMIN_TOKEN', 'CHANGE-MOI');
-  P.setProperty('FOLDER_ID', DriveApp.createFolder('Black Stories').getId());
-  sheet();
+const CONFIG = {
+  DB_ID: 'BS_SPREADSHEET_ID',
+  FOLDER_ID: 'BS_MEDIA_FOLDER_ID',
+  PUBLIC_CODE: 'BS_PUBLIC_CODE',
+  ADMIN_CODE: 'BS_ADMIN_CODE',
+  VISION_KEY: 'BS_VISION_API_KEY',
+  APP_ORIGIN: 'BS_APP_ORIGIN',
+  SESSION_PREFIX: 'BS_SESSION_',
+  SESSION_DURATION: 21600
+};
+
+/*
+ * INITIALISATION
+ */
+
+function setupBlackStories() {
+  const props = PropertiesService.getScriptProperties();
+
+  let ss;
+  const existingId = props.getProperty(CONFIG.DB_ID);
+
+  if (existingId) {
+    ss = SpreadsheetApp.openById(existingId);
+  } else {
+    ss = SpreadsheetApp.create('Black Stories - Base de données');
+    props.setProperty(CONFIG.DB_ID, ss.getId());
+  }
+
+  createSheet_(ss, 'Groups', [
+    'id', 'name', 'cover', 'createdAt'
+  ]);
+
+  createSheet_(ss, 'Cards', [
+    'id', 'groupId', 'title', 'riddleText',
+    'frontImage', 'solutionTitle', 'solutionText',
+    'backImage', 'createdAt'
+  ]);
+
+  let folderId = props.getProperty(CONFIG.FOLDER_ID);
+
+  if (!folderId) {
+    const folder = DriveApp.createFolder('Black Stories - Images');
+    props.setProperty(CONFIG.FOLDER_ID, folder.getId());
+  }
+
+  Logger.log('Base : ' + ss.getUrl());
 }
 
-const sheet = () => {
-  const ss = SpreadsheetApp.getActive();
-  let s = ss.getSheetByName(SHEET);
-  if (!s) { s = ss.insertSheet(SHEET); s.appendRow(['id', 'categorie', 'enigme', 'solution', 'fid', 'date']); }
-  return s;
-};
-const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function createSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+  }
+}
+
+/*
+ * POINT D'ENTREE
+ * GitHub Pages utilise uniquement le mode bridge.
+ */
 
 function doGet(e) {
-  const rows = sheet().getDataRange().getValues().slice(1).filter(r => r[0]);
-  if (e.parameter.action === 'img') {
-    const fid = e.parameter.fid;
-    if (!rows.some(r => r[4] === fid)) return out({ error: 'Image inconnue' });
-    return out({ data: 'data:image/png;base64,' + Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes()) });
+  const mode = e && e.parameter ? e.parameter.mode : '';
+
+  if (mode === 'bridge') {
+    const template = HtmlService.createTemplateFromFile('Bridge');
+
+    template.parentOrigin = PropertiesService
+      .getScriptProperties()
+      .getProperty(CONFIG.APP_ORIGIN);
+
+    return template.evaluate()
+      .setTitle('Black Stories Bridge')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
-  return out(rows.map(r => ({ id: r[0], cat: r[1], q: r[2], a: r[3], fid: r[4] })));
+
+  return HtmlService.createHtmlOutput(
+    'Black Stories API opérationnelle.'
+  );
 }
 
-function doPost(e) {
-  try {
-    const b = JSON.parse(e.postData.contents);
-    if (b.token !== P.getProperty('ADMIN_TOKEN')) return out({ ok: false, error: 'Code admin invalide' });
-    const s = sheet();
-    if (b.action === 'add') {
-      const id = Utilities.getUuid().slice(0, 8);
-      const blob = Utilities.newBlob(Utilities.base64Decode(b.img.split(',')[1]), 'image/png', id + '.png');
-      const f = DriveApp.getFolderById(P.getProperty('FOLDER_ID')).createFile(blob);
-      s.appendRow([id, b.cat, b.q, b.a, f.getId(), new Date()]);
-      return out({ ok: true, id });
+/*
+ * API POUR GITHUB PAGES
+ */
+
+function api(action, payload) {
+  payload = payload || {};
+
+  switch (action) {
+
+    case 'publicLogin':
+      return publicLogin(payload.code);
+
+    case 'adminLogin':
+      return adminLogin(payload.code);
+
+    case 'getData':
+      return getData(payload.token);
+
+    case 'saveGroup':
+      return saveGroup(payload.token, payload.data);
+
+    case 'deleteGroup':
+      return deleteGroup(payload.token, payload.id);
+
+    case 'saveCard':
+      return saveCard(payload.token, payload.data);
+
+    case 'deleteCard':
+      return deleteCard(payload.token, payload.id);
+
+    case 'recognizeText':
+      return recognizeText(payload.token, payload.imageData);
+
+    default:
+      throw new Error('Action API inconnue.');
+  }
+}
+
+/*
+ * AUTHENTIFICATION
+ */
+
+function publicLogin(code) {
+  return login_(code, 'public');
+}
+
+function adminLogin(code) {
+  return login_(code, 'admin');
+}
+
+function login_(code, role) {
+  const property = role === 'admin'
+    ? CONFIG.ADMIN_CODE
+    : CONFIG.PUBLIC_CODE;
+
+  const expected = PropertiesService
+    .getScriptProperties()
+    .getProperty(property);
+
+  if (!expected || String(code) !== expected) {
+    throw new Error('Code incorrect.');
+  }
+
+  const token = Utilities.getUuid() + Utilities.getUuid();
+
+  CacheService.getScriptCache().put(
+    CONFIG.SESSION_PREFIX + token,
+    role + '|' + hash_(expected),
+    CONFIG.SESSION_DURATION
+  );
+
+  return { token: token, role: role };
+}
+
+function hash_(value) {
+  return Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    value
+  ).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+
+function checkAccess_(token, adminRequired) {
+  const cache = CacheService.getScriptCache();
+
+  const session = token &&
+    cache.get(CONFIG.SESSION_PREFIX + token);
+
+  if (!session) {
+    throw new Error('Session expirée. Reconnecte-toi.');
+  }
+
+  const parts = session.split('|');
+  const role = parts[0];
+
+  const property = role === 'admin'
+    ? CONFIG.ADMIN_CODE
+    : CONFIG.PUBLIC_CODE;
+
+  const expected = PropertiesService
+    .getScriptProperties()
+    .getProperty(property);
+
+  if (!expected || hash_(expected) !== parts[1]) {
+    cache.remove(CONFIG.SESSION_PREFIX + token);
+    throw new Error('Accès révoqué. Reconnecte-toi.');
+  }
+
+  if (adminRequired && role !== 'admin') {
+    throw new Error('Accès administrateur requis.');
+  }
+
+  return role;
+}
+
+/*
+ * BASE DE DONNEES
+ */
+
+function database_() {
+  const id = PropertiesService.getScriptProperties()
+    .getProperty(CONFIG.DB_ID);
+
+  if (!id) {
+    throw new Error('Exécute setupBlackStories() en premier.');
+  }
+
+  return SpreadsheetApp.openById(id);
+}
+
+function readTable_(sheet) {
+  const values = sheet.getDataRange().getValues();
+
+  if (values.length < 2) return [];
+
+  const headers = values[0];
+
+  return values.slice(1)
+    .filter(row => row[0] !== '')
+    .map(row => {
+      const obj = {};
+      headers.forEach((header, i) => {
+        obj[header] = row[i];
+      });
+      return obj;
+    });
+}
+
+function findRow_(sheet, id) {
+  const values = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      return i + 1;
     }
-    if (b.action === 'delete') {
-      const v = s.getDataRange().getValues();
-      for (let i = v.length - 1; i > 0; i--) if (v[i][0] === b.id) {
-        try { DriveApp.getFileById(v[i][4]).setTrashed(true); } catch (_) {}
-        s.deleteRow(i + 1);
-      }
-      return out({ ok: true });
+  }
+
+  return -1;
+}
+
+function getData(token) {
+  checkAccess_(token, false);
+
+  const ss = database_();
+
+  return {
+    groups: readTable_(ss.getSheetByName('Groups')),
+    cards: readTable_(ss.getSheetByName('Cards'))
+  };
+}
+
+/*
+ * GROUPES
+ */
+
+function saveGroup(token, data) {
+  checkAccess_(token, true);
+
+  const name = String(data.name || '').trim();
+  if (!name) throw new Error('Nom obligatoire.');
+
+  const sheet = database_().getSheetByName('Groups');
+  const id = data.id || Utilities.getUuid();
+  const row = findRow_(sheet, id);
+
+  let old = [];
+  if (row > 0) {
+    old = sheet.getRange(row, 1, 1, 4).getValues()[0];
+  }
+
+  const cover = data.cover
+    ? saveImage_(data.cover)
+    : (old[2] || '');
+
+  const values = [id, name, cover, old[3] || new Date()];
+
+  if (row > 0) {
+    sheet.getRange(row, 1, 1, 4).setValues([values]);
+  } else {
+    sheet.appendRow(values);
+  }
+
+  return { id: id };
+}
+
+function deleteGroup(token, id) {
+  checkAccess_(token, true);
+
+  const ss = database_();
+  const cards = readTable_(ss.getSheetByName('Cards'));
+
+  if (cards.some(c => String(c.groupId) === String(id))) {
+    throw new Error('Supprime d’abord les cartes du groupe.');
+  }
+
+  const sheet = ss.getSheetByName('Groups');
+  const row = findRow_(sheet, id);
+
+  if (row > 0) sheet.deleteRow(row);
+
+  return true;
+}
+
+/*
+ * CARTES
+ */
+
+function saveCard(token, data) {
+  checkAccess_(token, true);
+
+  const ss = database_();
+
+  const exists = readTable_(ss.getSheetByName('Groups'))
+    .some(g => String(g.id) === String(data.groupId));
+
+  if (!exists) throw new Error('Groupe invalide.');
+
+  if (!data.title || !data.riddleText || !data.solutionText) {
+    throw new Error('Titre, énigme et solution obligatoires.');
+  }
+
+  const sheet = ss.getSheetByName('Cards');
+  const id = data.id || Utilities.getUuid();
+  const row = findRow_(sheet, id);
+
+  let old = [];
+
+  if (row > 0) {
+    old = sheet.getRange(row, 1, 1, 9).getValues()[0];
+  }
+
+  const frontImage = data.frontImage
+    ? saveImage_(data.frontImage)
+    : (old[4] || '');
+
+  const backImage = data.backImage
+    ? saveImage_(data.backImage)
+    : (old[7] || '');
+
+  const values = [
+    id,
+    data.groupId,
+    data.title,
+    data.riddleText,
+    frontImage,
+    data.solutionTitle || '',
+    data.solutionText,
+    backImage,
+    old[8] || new Date()
+  ];
+
+  if (row > 0) {
+    sheet.getRange(row, 1, 1, 9).setValues([values]);
+  } else {
+    sheet.appendRow(values);
+  }
+
+  return { id: id };
+}
+
+function deleteCard(token, id) {
+  checkAccess_(token, true);
+
+  const sheet = database_().getSheetByName('Cards');
+  const row = findRow_(sheet, id);
+
+  if (row > 0) sheet.deleteRow(row);
+
+  return true;
+}
+
+/*
+ * IMAGES
+ */
+
+function saveImage_(data) {
+  if (/^https:\/\/drive\.google\.com\/thumbnail\?id=/.test(String(data))) {
+    return data;
+  }
+
+  const match = String(data).match(
+    /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/
+  );
+
+  if (!match) throw new Error('Image non valide.');
+
+  const blob = Utilities.newBlob(
+    Utilities.base64Decode(match[2]),
+    match[1],
+    Utilities.getUuid() + '.png'
+  );
+
+  const folderId = PropertiesService.getScriptProperties()
+    .getProperty(CONFIG.FOLDER_ID);
+
+  const file = DriveApp.getFolderById(folderId).createFile(blob);
+
+  file.setSharing(
+    DriveApp.Access.ANYONE_WITH_LINK,
+    DriveApp.Permission.VIEW
+  );
+
+  return 'https://drive.google.com/thumbnail?id=' +
+    file.getId() + '&sz=w1200';
+}
+
+/*
+ * OCR GOOGLE CLOUD VISION
+ */
+
+function recognizeText(token, imageData) {
+  checkAccess_(token, true);
+
+  const key = PropertiesService.getScriptProperties()
+    .getProperty(CONFIG.VISION_KEY);
+
+  if (!key) throw new Error('Clé Cloud Vision manquante.');
+
+  const match = String(imageData).match(
+    /^data:image\/[^;]+;base64,(.+)$/
+  );
+
+  if (!match) throw new Error('Image non valide.');
+
+  const response = UrlFetchApp.fetch(
+    'https://vision.googleapis.com/v1/images:annotate?key=' +
+    encodeURIComponent(key),
+    {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        requests: [{
+          image: { content: match[1] },
+          features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
+          imageContext: { languageHints: ['fr'] }
+        }]
+      }),
+      muteHttpExceptions: true
     }
-    return out({ ok: false, error: 'Action inconnue' });
-  } catch (err) { return out({ ok: false, error: String(err) }); }
+  );
+
+  const result = JSON.parse(response.getContentText());
+
+  if (result.error) {
+    throw new Error(result.error.message);
+  }
+
+  const text = result.responses &&
+    result.responses[0] &&
+    result.responses[0].fullTextAnnotation
+      ? result.responses[0].fullTextAnnotation.text
+      : '';
+
+  return { text: text };
 }

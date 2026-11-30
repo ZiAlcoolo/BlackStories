@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+</head>
+
+<body>
+  <script>
+    const PARENT_ORIGIN = <?!= JSON.stringify(parentOrigin) ?>;
+
+    if (!PARENT_ORIGIN) {
+      throw new Error('BS_APP_ORIGIN non configuré.');
+    }
+
+    window.addEventListener('message', function (event) {
+      if (event.source !== parent || event.origin !== PARENT_ORIGIN) {
+        return;
+      }
+
+      const message = event.data;
+
+      if (!message || message.type !== 'BLACKSTORIES_REQUEST') {
+        return;
+      }
+
+      const requestId = message.requestId;
+      const action = message.action;
+      const payload = message.payload || {};
+
+      if (typeof action !== 'string' || typeof requestId !== 'string') {
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function (result) {
+          parent.postMessage({
+            type: 'BLACKSTORIES_RESPONSE',
+            requestId: requestId,
+            success: true,
+            result: result
+          }, PARENT_ORIGIN);
+        })
+        .withFailureHandler(function (error) {
+          parent.postMessage({
+            type: 'BLACKSTORIES_RESPONSE',
+            requestId: requestId,
+            success: false,
+            error: error && error.message
+              ? error.message
+              : 'Erreur serveur'
+          }, PARENT_ORIGIN);
+        })
+        .api(action, payload);
+    });
+
+    parent.postMessage({
+      type: 'BLACKSTORIES_BRIDGE_READY'
+    }, PARENT_ORIGIN);
+  </script>
+</body>
+
+</html>
