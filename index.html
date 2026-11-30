@@ -417,7 +417,10 @@
     <section id="admin" class="hidden">
       <div class="row between">
         <h2>Gestion des cartes</h2>
-        <button class="secondary" id="adminClose">Fermer</button>
+        <div class="row">
+          <button class="outline" id="logoutButton">Déconnecter cet appareil</button>
+          <button class="secondary" id="adminClose">Fermer</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -665,8 +668,28 @@
     }
 
     /* ------------------------------------------------
-       CONNEXION
-    ------------------------------------------------ */
+           CONNEXION PERMANENTE (JOUEUR & ADMIN)
+        ------------------------------------------------ */
+
+    function saveAuth(newToken, newRole) {
+      token = newToken;
+      role = newRole;
+
+      if (newRole === 'admin') {
+        localStorage.setItem('bsAdminToken', newToken);
+        $('adminHeaderButton').classList.remove('hidden');
+      } else {
+        localStorage.setItem('bsPublicToken', newToken);
+      }
+    }
+
+    function clearAuth() {
+      token = '';
+      role = 'public';
+      localStorage.removeItem('bsPublicToken');
+      localStorage.removeItem('bsAdminToken');
+      $('adminHeaderButton').classList.add('hidden');
+    }
 
     async function login() {
       const code = $('accessCode').value.trim();
@@ -680,11 +703,16 @@
       setBusy(true);
 
       try {
-        const result = await serverCall('publicLogin', code);
-        token = result.token;
-        role = result.role || 'public';
-        sessionStorage.setItem('bsToken', token);
-        sessionStorage.setItem('bsRole', role);
+        // Si l'admin entre directement son code admin sur l'écran d'accueil, ça marche aussi !
+        let result;
+        try {
+          result = await serverCall('publicLogin', code);
+        } catch (publicErr) {
+          result = await serverCall('adminLogin', code);
+        }
+
+        saveAuth(result.token, result.role || 'public');
+        $('accessCode').value = '';
         await loadData();
         display('home');
       } catch (error) {
@@ -1090,11 +1118,28 @@
     ------------------------------------------------ */
 
     async function openAdmin() {
-      if (role === 'admin' && token) {
-        await loadData();
-        renderAdmin();
-        display('admin');
-        return;
+      const savedAdminToken = localStorage.getItem('bsAdminToken');
+
+      // Si l'admin s'est déjà connecté une fois sur cet appareil, ouverture directe sans mot de passe
+      if (savedAdminToken) {
+        try {
+          setBusy(true);
+          token = savedAdminToken;
+          role = 'admin';
+          $('adminHeaderButton').classList.remove('hidden');
+          await loadData();
+          renderAdmin();
+          display('admin');
+          return;
+        } catch (e) {
+          // Le mot de passe admin a été changé côté serveur : on nettoie l'ancien jeton
+          localStorage.removeItem('bsAdminToken');
+          token = localStorage.getItem('bsPublicToken') || '';
+          role = 'public';
+          $('adminHeaderButton').classList.add('hidden');
+        } finally {
+          setBusy(false);
+        }
       }
 
       const code = prompt('Code administrateur :');
@@ -1103,11 +1148,7 @@
       try {
         setBusy(true);
         const result = await serverCall('adminLogin', code.trim());
-        token = result.token;
-        role = 'admin';
-        sessionStorage.setItem('bsToken', token);
-        sessionStorage.setItem('bsRole', role);
-        $('adminHeaderButton').classList.remove('hidden');
+        saveAuth(result.token, 'admin');
 
         await loadData();
         renderAdmin();
@@ -1611,6 +1652,13 @@
 
     $('adminClose').onclick = () => display('home');
 
+    $('logoutButton').onclick = () => {
+      if (confirm('Déconnecter cet appareil (joueur et admin) ?')) {
+        clearAuth();
+        display('login');
+      }
+    };
+
     $('frontFile').onchange = () => loadPhoto('front');
     $('backFile').onchange = () => loadPhoto('back');
 
@@ -1647,7 +1695,10 @@
     }
 
     (async () => {
-      // Affiche le bouton « Jouer hors-ligne » si des groupes sont déjà en cache local
+      // Nettoyage éventuel de l'ancien sessionStorage
+      sessionStorage.removeItem('bsToken');
+      sessionStorage.removeItem('bsRole');
+
       try {
         const cached = await localGetAll();
         if (cached.length > 0) {
@@ -1655,30 +1706,37 @@
         }
       } catch (e) { }
 
+      // Priorité au jeton Admin s'il existe sur l'appareil, sinon jeton Joueur
+      const savedAdminToken = localStorage.getItem('bsAdminToken');
+      const savedPublicToken = localStorage.getItem('bsPublicToken');
+
       if (location.hash === '#manage') {
         history.replaceState(null, '', location.pathname + location.search);
-        display('login');
-        openAdmin();
+        await openAdmin();
+        if (!token) display('login');
         return;
       }
 
-      const savedToken = sessionStorage.getItem('bsToken');
-      const savedRole = sessionStorage.getItem('bsRole') || 'public';
+      if (savedAdminToken || savedPublicToken) {
+        token = savedAdminToken || savedPublicToken;
+        role = savedAdminToken ? 'admin' : 'public';
 
-      if (savedToken) {
-        token = savedToken;
-        role = savedRole;
-        if (role === 'admin') $('adminHeaderButton').classList.remove('hidden');
+        if (role === 'admin') {
+          $('adminHeaderButton').classList.remove('hidden');
+        }
 
         try {
           await loadData();
           display('home');
         } catch (e) {
-          sessionStorage.removeItem('bsToken');
-          sessionStorage.removeItem('bsRole');
-          token = '';
-          role = 'public';
-          display('login');
+          // Si hors-ligne mais déjà connecté auparavant, bascule automatiquement sur les groupes téléchargés !
+          if (!navigator.onLine) {
+            await loadOfflineMode();
+          } else {
+            // Code changé côté serveur : on redemande le nouveau mot de passe
+            clearAuth();
+            display('login');
+          }
         }
       } else {
         display('login');

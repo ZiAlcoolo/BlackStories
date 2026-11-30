@@ -3,9 +3,6 @@ const CONFIG = {
   FOLDER_ID: 'BS_MEDIA_FOLDER_ID',
   PUBLIC_CODE: 'BS_PUBLIC_CODE',
   ADMIN_CODE: 'BS_ADMIN_CODE',
-  VISION_KEY: 'BS_VISION_API_KEY',
-  SESSION_PREFIX: 'BS_SESSION_',
-  SESSION_DURATION: 21600
 };
 
 /*
@@ -132,7 +129,7 @@ function api(action, payload) {
 }
 
 /*
- * AUTHENTIFICATION
+ * AUTHENTIFICATION PERMANENTE (JETON SIGNÉ HMAC-SHA256)
  */
 
 function publicLogin(code) {
@@ -141,6 +138,25 @@ function publicLogin(code) {
 
 function adminLogin(code) {
   return login_(code, 'admin');
+}
+
+function getSigningSecret_(role, expectedCode) {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('BS_TOKEN_SECRET');
+
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('BS_TOKEN_SECRET', secret);
+  }
+
+  // Lié au code actuel : si vous modifiez BS_PUBLIC_CODE ou BS_ADMIN_CODE,
+  // tous les anciens appareils sont automatiquement déconnectés.
+  return secret + '|' + role + '|' + String(expectedCode).trim();
+}
+
+function signToken_(payloadStr, secret) {
+  const signatureBytes = Utilities.computeHmacSha256Signature(payloadStr, secret);
+  return Utilities.base64EncodeWebSafe(signatureBytes).replace(/=+$/, '');
 }
 
 function login_(code, role) {
@@ -160,36 +176,33 @@ function login_(code, role) {
     throw new Error('Code incorrect.');
   }
 
-  const token = Utilities.getUuid() + Utilities.getUuid();
+  const nonce = Utilities.getUuid().replace(/-/g, '');
+  const payloadStr = role + '.' + nonce;
+  const sig = signToken_(payloadStr, getSigningSecret_(role, expected));
 
-  CacheService.getScriptCache().put(
-    CONFIG.SESSION_PREFIX + token,
-    role + '|' + hash_(expected),
-    CONFIG.SESSION_DURATION
-  );
-
-  return { token: token, role: role };
-}
-
-function hash_(value) {
-  return Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256,
-    value
-  ).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  return {
+    token: payloadStr + '.' + sig,
+    role: role
+  };
 }
 
 function checkAccess_(token, adminRequired) {
-  const cache = CacheService.getScriptCache();
+  if (!token || typeof token !== 'string') {
+    throw new Error('Session invalide. Reconnecte-toi.');
+  }
 
-  const session = token &&
-    cache.get(CONFIG.SESSION_PREFIX + token);
-
-  if (!session) {
+  const parts = token.split('.');
+  if (parts.length !== 3) {
     throw new Error('Session expirée. Reconnecte-toi.');
   }
 
-  const parts = session.split('|');
   const role = parts[0];
+  const nonce = parts[1];
+  const providedSig = parts[2];
+
+  if (role !== 'admin' && role !== 'public') {
+    throw new Error('Rôle invalide.');
+  }
 
   const property = role === 'admin'
     ? CONFIG.ADMIN_CODE
@@ -199,9 +212,17 @@ function checkAccess_(token, adminRequired) {
     .getScriptProperties()
     .getProperty(property);
 
-  if (!expected || hash_(expected) !== parts[1]) {
-    cache.remove(CONFIG.SESSION_PREFIX + token);
+  if (!expected) {
     throw new Error('Accès révoqué. Reconnecte-toi.');
+  }
+
+  const expectedSig = signToken_(
+    role + '.' + nonce,
+    getSigningSecret_(role, expected)
+  );
+
+  if (providedSig !== expectedSig) {
+    throw new Error('Code modifié ou session révoquée. Reconnecte-toi.');
   }
 
   if (adminRequired && role !== 'admin') {
