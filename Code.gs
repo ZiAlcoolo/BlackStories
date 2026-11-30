@@ -1,17 +1,15 @@
-
 const CONFIG = {
   DB_ID: 'BS_SPREADSHEET_ID',
   FOLDER_ID: 'BS_MEDIA_FOLDER_ID',
   PUBLIC_CODE: 'BS_PUBLIC_CODE',
   ADMIN_CODE: 'BS_ADMIN_CODE',
   VISION_KEY: 'BS_VISION_API_KEY',
-  APP_ORIGIN: 'BS_APP_ORIGIN',
   SESSION_PREFIX: 'BS_SESSION_',
   SESSION_DURATION: 21600
 };
 
 /*
- * INITIALISATION
+ * INITIALISATION (à exécuter une seule fois manuellement)
  */
 
 function setupBlackStories() {
@@ -57,39 +55,50 @@ function createSheet_(ss, name, headers) {
 }
 
 /*
- * POINT D'ENTREE
- * GitHub Pages utilise uniquement le mode bridge.
+ * POINTS D'ENTREE HTTP (WEB APP)
  */
 
-function doGet(e) {
-  const mode = e && e.parameter ? e.parameter.mode : '';
+function doGet() {
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      ok: true,
+      message: 'Black Stories API opérationnelle.'
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-  if (mode === 'bridge') {
-    const template = HtmlService.createTemplateFromFile('Bridge');
+function doPost(e) {
+  let response;
 
-    template.parentOrigin = PropertiesService
-      .getScriptProperties()
-      .getProperty(CONFIG.APP_ORIGIN);
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const body = JSON.parse(raw);
+    const result = api(body.action, body.payload);
 
-    return template.evaluate()
-      .setTitle('Black Stories Bridge')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    response = {
+      success: true,
+      result: result
+    };
+  } catch (error) {
+    response = {
+      success: false,
+      error: error && error.message ? error.message : String(error)
+    };
   }
 
-  return HtmlService.createHtmlOutput(
-    'Black Stories API opérationnelle.'
-  );
+  return ContentService
+    .createTextOutput(JSON.stringify(response))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 /*
- * API POUR GITHUB PAGES
+ * ROUTEUR API
  */
 
 function api(action, payload) {
   payload = payload || {};
 
   switch (action) {
-
     case 'publicLogin':
       return publicLogin(payload.code);
 
@@ -114,8 +123,11 @@ function api(action, payload) {
     case 'recognizeText':
       return recognizeText(payload.token, payload.imageData);
 
+    case 'getImageBase64':
+      return getImageBase64(payload.token, payload.url);
+
     default:
-      throw new Error('Action API inconnue.');
+      throw new Error('Action API inconnue : ' + action);
   }
 }
 
@@ -140,7 +152,11 @@ function login_(code, role) {
     .getScriptProperties()
     .getProperty(property);
 
-  if (!expected || String(code) !== expected) {
+  if (!expected) {
+    throw new Error('Propriété ' + property + ' non configurée dans Apps Script.');
+  }
+
+  if (String(code || '').trim() !== String(expected).trim()) {
     throw new Error('Code incorrect.');
   }
 
@@ -204,13 +220,15 @@ function database_() {
     .getProperty(CONFIG.DB_ID);
 
   if (!id) {
-    throw new Error('Exécute setupBlackStories() en premier.');
+    throw new Error('Exécute setupBlackStories() en premier dans Apps Script.');
   }
 
   return SpreadsheetApp.openById(id);
 }
 
 function readTable_(sheet) {
+  if (!sheet) return [];
+
   const values = sheet.getDataRange().getValues();
 
   if (values.length < 2) return [];
@@ -222,7 +240,8 @@ function readTable_(sheet) {
     .map(row => {
       const obj = {};
       headers.forEach((header, i) => {
-        obj[header] = row[i];
+        const cell = row[i];
+        obj[header] = cell instanceof Date ? cell.toISOString() : cell;
       });
       return obj;
     });
@@ -257,6 +276,7 @@ function getData(token) {
 
 function saveGroup(token, data) {
   checkAccess_(token, true);
+  data = data || {};
 
   const name = String(data.name || '').trim();
   if (!name) throw new Error('Nom obligatoire.');
@@ -309,6 +329,7 @@ function deleteGroup(token, id) {
 
 function saveCard(token, data) {
   checkAccess_(token, true);
+  data = data || {};
 
   const ss = database_();
 
@@ -372,7 +393,7 @@ function deleteCard(token, id) {
 }
 
 /*
- * IMAGES
+ * IMAGES DRIVE
  */
 
 function saveImage_(data) {
@@ -395,6 +416,10 @@ function saveImage_(data) {
   const folderId = PropertiesService.getScriptProperties()
     .getProperty(CONFIG.FOLDER_ID);
 
+  if (!folderId) {
+    throw new Error('Dossier Drive non configuré. Exécute setupBlackStories().');
+  }
+
   const file = DriveApp.getFolderById(folderId).createFile(blob);
 
   file.setSharing(
@@ -404,6 +429,21 @@ function saveImage_(data) {
 
   return 'https://drive.google.com/thumbnail?id=' +
     file.getId() + '&sz=w1200';
+}
+
+function getImageBase64(token, url) {
+  checkAccess_(token, false);
+
+  const match = String(url || '').match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (!match) throw new Error('URL Drive non reconnue.');
+
+  const file = DriveApp.getFileById(match[1]);
+  const blob = file.getBlob();
+  const mime = blob.getContentType() || 'image/png';
+
+  return {
+    dataUrl: 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes())
+  };
 }
 
 /*
@@ -416,7 +456,7 @@ function recognizeText(token, imageData) {
   const key = PropertiesService.getScriptProperties()
     .getProperty(CONFIG.VISION_KEY);
 
-  if (!key) throw new Error('Clé Cloud Vision manquante.');
+  if (!key) throw new Error('Clé BS_VISION_API_KEY manquante dans les Propriétés du script.');
 
   const match = String(imageData).match(
     /^data:image\/[^;]+;base64,(.+)$/

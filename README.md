@@ -1,29 +1,26 @@
-# Black Stories — nouvelle base
+# Black Stories
 
-## Ce que contient cette première livraison
-- `index.html` : interface joueur, recto/verso, chrono, baromètre, statistiques locales, cache de groupes et interface d'administration.
-- `Code.gs` : API Apps Script, codes d'accès gérés dans les Propriétés du script, stockage Sheets/Drive et OCR Google Cloud Vision.
-- L'URL Apps Script est déjà intégrée dans `index.html`.
+Application web (PWA sur GitHub Pages) propulsée par Google Apps Script, Google Sheets et Google Drive.
 
-## Installation
-1. Créer un nouveau projet Google Apps Script.
-2. Coller `Code.gs`.
-3. Exécuter `setupBlackStories()` une fois et autoriser les accès demandés.
-4. Dans **Paramètres du projet > Propriétés du script**, définir :
-   - `PUBLIC_CODE` : code donné aux joueurs.
-   - `ADMIN_CODE` : secret administrateur à conserver privé.
-   - `VISION_API_KEY` : clé API Google Cloud Vision (activer Cloud Vision API et la facturation si nécessaire).
-   `SPREADSHEET_ID` et `DRIVE_FOLDER_ID` sont créées par `setupBlackStories()`.
-5. Déployer comme application web : exécuter en tant que propriétaire, accès « Tout le monde ».
-6. Remplacer le contenu de `index.html` dans le dépôt GitHub Pages et publier.
+## Contenu du projet
+- `index.html` : interface joueur (recto/verso, chrono, baromètre, statistiques locales, mode hors-ligne IndexedDB) et interface d'administration (détourage manuel + OCR).
+- `Code.gs` : API Google Apps Script (`doPost`), gestion des sessions, stockage Google Sheets / Google Drive et OCR Google Cloud Vision.
+- `manifest.json`, `sw.js`, `icon.svg` : prise en charge PWA et mise en cache de l'application.
 
-## Sécurité / limites à traiter avant ouverture publique
-- Le code public est vérifié côté serveur et n'est pas inclus dans le JavaScript.
-- Les opérations d'écriture nécessitent un jeton de rôle admin délivré côté serveur.
-- Le mode admin de cette version est accessible par le fragment `#manage` : ne pas communiquer ce détail aux joueurs. La protection réelle reste le `ADMIN_CODE` côté serveur.
-- Les statistiques sont uniquement stockées dans `localStorage` sur cet appareil.
-- Le cache hors ligne de cette version stocke les données des groupes dans `localStorage`; une prochaine itération doit déplacer les blobs vers IndexedDB/Cache Storage et ajouter un service worker pour une vraie disponibilité hors-ligne complète.
-- Les photos sont stockées dans Drive et relues en base64 via l'API. Pour de gros volumes, prévoir miniatures et pagination.
-- La première version d'OCR extrait le texte complet de la photo. Le découpage automatique des illustrations recto/verso et la correction manuelle des zones d'image ne sont pas encore implémentés dans ce prototype.
-- Les couvertures de groupes et la gestion de groupes dédiés (renommage/suppression) sont à compléter.
-- Le jeton de session est conservé en session navigateur et expire au bout de 6 heures.
+## Installation côté Google Apps Script
+1. Ouvrir votre projet Google Apps Script et coller le contenu de `Code.gs` (supprimer `Bridge.html` s'il existait).
+2. Exécuter `setupBlackStories()` une fois depuis l'éditeur et autoriser les accès demandés (crée automatiquement le Google Sheet et le dossier Google Drive).
+3. Aller dans **Paramètres du projet (icône engrenage) > Propriétés du script** et vérifier/ajouter exactement ces clés :
+   - `BS_PUBLIC_CODE` : mot de passe joueur.
+   - `BS_ADMIN_CODE` : mot de passe administrateur.
+   - `BS_VISION_API_KEY` : *(optionnel)* clé API Google Cloud Vision pour l'OCR.
+   - *(Créés automatiquement par `setupBlackStories()`)* : `BS_SPREADSHEET_ID` et `BS_MEDIA_FOLDER_ID`.
+4. Cliquer sur **Déployer > Nouveau déploiement** (ou **Gérer les déploiements > Modifier > Nouvelle version**) :
+   - Type : **Application Web**
+   - Exécuter en tant que : **Moi**
+   - Qui peut accéder : **Tout le monde**
+5. Copier l'URL `/exec` générée et vérifier qu'elle correspond à `const API_URL` dans `index.html`.
+
+## Accès administrateur
+- Raccourci clavier : `Ctrl + Maj + A`
+- Ou sur mobile/tablette : ajouter `#manage` à la fin de l'URL de l'application.
