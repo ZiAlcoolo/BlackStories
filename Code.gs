@@ -447,51 +447,76 @@ function getImageBase64(token, url) {
 }
 
 /*
- * OCR GOOGLE CLOUD VISION
+ * OCR GRATUIT VIA GOOGLE DRIVE NATIF
  */
 
 function recognizeText(token, imageData) {
   checkAccess_(token, true);
 
-  const key = PropertiesService.getScriptProperties()
-    .getProperty(CONFIG.VISION_KEY);
-
-  if (!key) throw new Error('Clé BS_VISION_API_KEY manquante dans les Propriétés du script.');
-
-  const match = String(imageData).match(
-    /^data:image\/[^;]+;base64,(.+)$/
-  );
-
-  if (!match) throw new Error('Image non valide.');
-
-  const response = UrlFetchApp.fetch(
-    'https://vision.googleapis.com/v1/images:annotate?key=' +
-    encodeURIComponent(key),
-    {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify({
-        requests: [{
-          image: { content: match[1] },
-          features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
-          imageContext: { languageHints: ['fr'] }
-        }]
-      }),
-      muteHttpExceptions: true
-    }
-  );
-
-  const result = JSON.parse(response.getContentText());
-
-  if (result.error) {
-    throw new Error(result.error.message);
+  if (typeof Drive === 'undefined') {
+    throw new Error('Active le service « Drive API » dans Apps Script (menu Services + à gauche).');
   }
 
-  const text = result.responses &&
-    result.responses[0] &&
-    result.responses[0].fullTextAnnotation
-      ? result.responses[0].fullTextAnnotation.text
-      : '';
+  const match = String(imageData).match(
+    /^data:(image\/(?:jpeg|png));base64,(.+)$/
+  );
 
-  return { text: text };
+  if (!match) {
+    throw new Error('Format image non supporté pour l’OCR (JPEG ou PNG attendu).');
+  }
+
+  const ext = match[1] === 'image/png' ? '.png' : '.jpg';
+
+  const blob = Utilities.newBlob(
+    Utilities.base64Decode(match[2]),
+    match[1],
+    'bs_ocr_temp' + ext
+  );
+
+  let tempFileId = null;
+
+  try {
+    if (Drive.Files.create) {
+      // Drive API v3 : la conversion en Google Doc déclenche l'OCR multilingue automatique
+      const tempDoc = Drive.Files.create(
+        {
+          name: 'bs_ocr_temp_' + Utilities.getUuid(),
+          mimeType: 'application/vnd.google-apps.document'
+        },
+        blob
+      );
+      tempFileId = tempDoc.id;
+    } else {
+      // Drive API v2 (fallback)
+      const tempDoc = Drive.Files.insert(
+        {
+          title: 'bs_ocr_temp_' + Utilities.getUuid(),
+          mimeType: 'application/vnd.google-apps.document'
+        },
+        blob,
+        { ocr: true, ocrLanguage: 'fr' }
+      );
+      tempFileId = tempDoc.id;
+    }
+
+    const doc = DocumentApp.openById(tempFileId);
+    const text = doc.getBody().getText().trim();
+
+    return { text: text };
+
+  } finally {
+    if (tempFileId) {
+      try {
+        if (Drive.Files.delete) {
+          Drive.Files.delete(tempFileId);
+        } else if (Drive.Files.remove) {
+          Drive.Files.remove(tempFileId);
+        } else {
+          DriveApp.getFileById(tempFileId).setTrashed(true);
+        }
+      } catch (e) {
+        try { DriveApp.getFileById(tempFileId).setTrashed(true); } catch (_) {}
+      }
+    }
+  }
 }

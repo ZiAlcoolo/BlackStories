@@ -1431,6 +1431,40 @@
        OCR
     ------------------------------------------------ */
 
+    function prepareImageForOCR(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+
+          // Redimensionne à 1800px max pour un envoi rapide et un OCR net
+          const maxDim = 1800;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+
+          const ctx = canvas.getContext('2d');
+          // Fond blanc au cas où l'image source a de la transparence
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Export forcé en JPEG standard compatible à 100 % avec Google Drive OCR
+          resolve(canvas.toDataURL('image/jpeg', 0.9));
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Impossible de lire cette image sur cet appareil.'));
+        };
+
+        img.src = url;
+      });
+    }
+
     async function runOCR(side) {
       const file = $(side + 'File').files[0];
 
@@ -1443,10 +1477,10 @@
         setBusy(true);
         $('editorMessage').textContent = 'OCR en cours…';
 
-        const data = await fileData(file);
+        const jpegData = await prepareImageForOCR(file);
 
         const result = await serverCall(
-          'recognizeText', token, data
+          'recognizeText', token, jpegData
         );
 
         if (side === 'front') $('riddle').value = result.text;
@@ -1609,7 +1643,7 @@
     ------------------------------------------------ */
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js').catch(() => { });
     }
 
     (async () => {
@@ -1619,7 +1653,7 @@
         if (cached.length > 0) {
           $('playOfflineButton').classList.remove('hidden');
         }
-      } catch (e) {}
+      } catch (e) { }
 
       if (location.hash === '#manage') {
         history.replaceState(null, '', location.pathname + location.search);
