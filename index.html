@@ -1151,9 +1151,14 @@
               <img id="frontPreview" class="preview" alt="">
               <p class="muted">Trace un rectangle autour de l'illustration.</p>
               <canvas id="frontCanvas" class="crop hidden"></canvas>
-              <button class="secondary" id="extractFront"><svg class="i " aria-hidden="true">
-                  <use href="#i-crop" />
-                </svg><span class="lbl">Extraire l'illustration</span></button>
+              <div class="toolbar">
+                <button class="secondary" id="extractFront"><svg class="i " aria-hidden="true">
+                    <use href="#i-crop" />
+                  </svg><span class="lbl">Extraire l'illustration</span></button>
+                <button class="outline" id="useFront"><svg class="i " aria-hidden="true">
+                    <use href="#i-image" />
+                  </svg><span class="lbl">Utiliser la photo telle quelle</span></button>
+              </div>
               <p class="muted">Résultat détouré</p>
               <img id="frontResult" class="preview" alt="">
             </div>
@@ -1176,9 +1181,14 @@
               <img id="backPreview" class="preview" alt="">
               <p class="muted">Trace un rectangle autour de l'illustration.</p>
               <canvas id="backCanvas" class="crop hidden"></canvas>
-              <button class="secondary" id="extractBack"><svg class="i " aria-hidden="true">
-                  <use href="#i-crop" />
-                </svg><span class="lbl">Extraire l'illustration</span></button>
+              <div class="toolbar">
+                <button class="secondary" id="extractBack"><svg class="i " aria-hidden="true">
+                    <use href="#i-crop" />
+                  </svg><span class="lbl">Extraire l'illustration</span></button>
+                <button class="outline" id="useBack"><svg class="i " aria-hidden="true">
+                    <use href="#i-image" />
+                  </svg><span class="lbl">Utiliser la photo telle quelle</span></button>
+              </div>
               <p class="muted">Résultat détouré</p>
               <img id="backResult" class="preview" alt="">
             </div>
@@ -1468,8 +1478,18 @@
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * k);
         c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        return c.toDataURL('image/jpeg', 0.82);
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+
+        // PNG/WebP avec transparence : on garde le PNG. Sinon JPEG, bien plus léger.
+        if (/^image\/(png|webp)$/.test(file.type)) {
+          const px = ctx.getImageData(0, 0, c.width, c.height).data;
+          for (let i = 3; i < px.length; i += 4) {
+            if (px[i] < 250) return c.toDataURL('image/png');
+          }
+        }
+        return c.toDataURL('image/jpeg', 0.85);
       } finally { URL.revokeObjectURL(url); }
     }
 
@@ -2075,6 +2095,31 @@
       });
     }
 
+    // Importe la photo choisie sans détourage (ex. image déjà prête, PNG transparent) : simple allègement avant envoi
+    async function useOriginal(side) {
+      const file = $(side + 'File').files[0];
+      if (!file) {
+        alert('Choisis d’abord une photo.');
+        return;
+      }
+
+      try {
+        const result = await compressImageFile(file, 1200);
+
+        if (side === 'front') {
+          frontImageData = result;
+          $('frontResult').src = result;
+        } else {
+          backImageData = result;
+          $('backResult').src = result;
+        }
+
+        $('editorMessage').textContent = 'Photo conservée telle quelle (sans détourage).';
+      } catch (e) {
+        $('editorMessage').textContent = 'Photo illisible : ' + e.message;
+      }
+    }
+
     async function createGroup() {
       try {
         setBusy(true);
@@ -2537,6 +2582,8 @@
 
     $('extractFront').onclick = () => extractIllustration('front');
     $('extractBack').onclick = () => extractIllustration('back');
+    $('useFront').onclick = () => useOriginal('front');
+    $('useBack').onclick = () => useOriginal('back');
 
     $('ocrFront').onclick = () => runOCR('front');
     $('ocrBack').onclick = () => runOCR('back');
