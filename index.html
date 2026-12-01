@@ -827,6 +827,219 @@
         animation-duration: 2.5s
       }
     }
+
+    /* =========================================================
+       CARTE : flottement, léger balancement et retournement lent
+    ========================================================= */
+    .stage {
+      position: relative;
+      perspective: 1500px;
+      max-width: 530px;
+      margin: 14px auto 34px
+    }
+
+    .stage::before {
+      content: '';
+      position: absolute;
+      inset: -6% -14%;
+      pointer-events: none;
+      background: radial-gradient(closest-side, rgba(200, 16, 46, .22), transparent 72%);
+      animation: glow 6s ease-in-out infinite
+    }
+
+    .float,
+    .tilt,
+    .lift,
+    .playing.flipper {
+      transform-style: preserve-3d;
+      will-change: transform
+    }
+
+    .float {
+      position: relative;
+      animation: floaty 7s ease-in-out infinite
+    }
+
+    .tilt {
+      animation: sway 11s ease-in-out infinite
+    }
+
+    .playing.flipper {
+      display: grid;
+      position: relative;
+      margin: 0;
+      padding: 0;
+      max-width: none;
+      min-height: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      transition: transform 1.7s cubic-bezier(.5, 0, .2, 1)
+    }
+
+    .playing.flipper.flipped {
+      transform: rotateY(180deg)
+    }
+
+    .face {
+      grid-area: 1 / 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: max(460px, calc(100dvh - 240px));
+      padding: 22px;
+      background: var(--paper);
+      color: #191817;
+      border: 9px solid #e6dfd3;
+      border-radius: 20px;
+      box-shadow: 0 20px 46px #000c;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden
+    }
+
+    .face.verso {
+      transform: rotateY(180deg)
+    }
+
+    .face::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%);
+      transform: translateX(-130%)
+    }
+
+    .lift.turning {
+      animation: lift 1.7s ease-in-out
+    }
+
+    .lift.turning .face::after {
+      animation: sheen 1.7s ease-in-out
+    }
+
+    .shadow {
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      bottom: -28px;
+      height: 26px;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, .7), transparent 70%);
+      filter: blur(5px);
+      animation: shadowFloat 7s ease-in-out infinite
+    }
+
+    .stage.enter {
+      animation: emerge 1.4s cubic-bezier(.2, .7, .2, 1) both
+    }
+
+    @keyframes floaty {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(-.4deg)
+      }
+
+      50% {
+        transform: translateY(-12px) rotate(.5deg)
+      }
+    }
+
+    @keyframes sway {
+
+      0%,
+      100% {
+        transform: rotateX(2deg) rotateY(-3deg)
+      }
+
+      33% {
+        transform: rotateX(-1.5deg) rotateY(2.5deg)
+      }
+
+      66% {
+        transform: rotateX(1deg) rotateY(4deg)
+      }
+    }
+
+    @keyframes lift {
+
+      0%,
+      100% {
+        transform: translateZ(0) rotateZ(0)
+      }
+
+      50% {
+        transform: translateZ(120px) rotateZ(-1.6deg)
+      }
+    }
+
+    @keyframes sheen {
+      from {
+        transform: translateX(-130%)
+      }
+
+      to {
+        transform: translateX(130%)
+      }
+    }
+
+    @keyframes shadowFloat {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: .6
+      }
+
+      50% {
+        transform: scale(.86);
+        opacity: .35
+      }
+    }
+
+    @keyframes glow {
+
+      0%,
+      100% {
+        opacity: .55
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+    @keyframes emerge {
+      from {
+        opacity: 0;
+        transform: translateY(34px) scale(.95)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .float,
+      .tilt,
+      .shadow,
+      .stage::before,
+      .stage.enter,
+      .lift.turning,
+      .lift.turning .face::after {
+        animation: none
+      }
+
+      .playing.flipper {
+        transition: none
+      }
+    }
   </style>
 </head>
 
@@ -979,6 +1192,9 @@
             <use href="#i-check" />
           </svg><span id="splashAuth">Code d’accès retrouvé</span></p>
         <p class="step" id="splashStep2"><span class="spin"></span><span>Chargement de ta session…</span></p>
+        <button class="hidden" id="splashRetry"><svg class="i " aria-hidden="true">
+            <use href="#i-refresh" />
+          </svg><span class="lbl">Réessayer</span></button>
       </div>
     </section>
 
@@ -1037,7 +1253,19 @@
         <div class="muted" id="groupName"></div>
       </div>
 
-      <article class="playing" id="playingCard"></article>
+      <div class="stage" id="stage">
+        <div class="float">
+          <div class="tilt">
+            <div class="lift" id="lift">
+              <article class="playing flipper" id="playingCard">
+                <div class="face" id="faceFront"></div>
+                <div class="face verso" id="faceBack"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="shadow"></div>
+      </div>
 
       <nav class="dock">
         <div class="timerBox"><svg class="i " aria-hidden="true">
@@ -1414,7 +1642,10 @@
         }
 
         if (!data.success) {
-          throw new Error(data.error || 'Erreur serveur');
+          const serverError = new Error(data.error || 'Erreur serveur');
+          // Erreur d'authentification (code changé, session révoquée) ≠ simple problème de réseau
+          serverError.auth = /Reconnecte-toi|administrateur requis|Rôle invalide/i.test(serverError.message);
+          throw serverError;
         }
 
         return data.result;
@@ -1694,6 +1925,7 @@
       timerIcon(false);
 
       solutionVisible = false;
+      renderedKey = null;
 
       renderPlaying();
       $('reveal').classList.remove('hidden');
@@ -1707,26 +1939,26 @@
       display('game');
     }
 
+    let renderedKey = null;
+    let flippedNow = false;
+
+    // Les deux faces sont construites ensemble ; seul le retournement (3D) change entre recto et verso.
     function renderPlaying() {
-      renderPlayingInner();
-      const el = $('playingCard');
-      el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
-    }
-
-    function renderPlayingInner() {
       const c = currentCard;
-      const frontImg = resolveImage(c.frontImage);
-      const backImg = resolveImage(c.backImage);
+      const card = $('playingCard');
+      const key = String(c.id);
 
-      if (!solutionVisible) {
-        $('playingCard').innerHTML = `
+      if (renderedKey !== key) {
+        const frontImg = resolveImage(c.frontImage);
+        const backImg = resolveImage(c.backImage);
+
+        $('faceFront').innerHTML = `
           <h2>${escapeHTML(c.title)}</h2>
           <p>${escapeHTML(c.riddleText)}</p>
           ${frontImg ? `<img src="${escapeHTML(frontImg)}" alt="Illustration de l'énigme">` : ''}
           <div class="playBottom tag">RECTO — ÉNIGME</div>
         `;
-      } else {
-        $('playingCard').innerHTML = `
+        $('faceBack').innerHTML = `
           ${c.solutionTitle ? `<h2>${escapeHTML(c.solutionTitle)}</h2>` : ''}
           ${backImg ? `<img src="${escapeHTML(backImg)}" alt="Illustration de la solution">` : ''}
           <div class="playBottom">
@@ -1734,6 +1966,29 @@
             <div class="tag">VERSO — SOLUTION</div>
           </div>
         `;
+
+        // Nouvelle carte : retour au recto sans animation, puis apparition en fondu
+        card.style.transition = 'none';
+        card.classList.remove('flipped');
+        void card.offsetWidth;
+        card.style.transition = '';
+        flippedNow = false;
+        renderedKey = key;
+
+        const stage = $('stage');
+        stage.classList.remove('enter');
+        void stage.offsetWidth;
+        stage.classList.add('enter');
+      }
+
+      if (solutionVisible !== flippedNow) {
+        const lift = $('lift');
+        lift.classList.remove('turning');
+        void lift.offsetWidth;
+        lift.classList.add('turning');
+
+        card.classList.toggle('flipped', solutionVisible);
+        flippedNow = solutionVisible;
       }
     }
 
@@ -2003,7 +2258,13 @@
           display('admin');
           return;
         } catch (e) {
-          // Le mot de passe admin a été changé côté serveur : on nettoie l'ancien jeton
+          // Réseau instable ou serveur lent : on garde la session admin au lieu de l'effacer
+          if (!e.auth) {
+            alert('Le serveur ne répond pas pour le moment. Ta session admin est conservée : réessaie dans un instant.');
+            return;
+          }
+
+          // Le code admin a été changé côté serveur : on nettoie l'ancien jeton
           localStorage.removeItem('bsAdminToken');
           token = localStorage.getItem('bsPublicToken') || '';
           role = 'public';
@@ -2560,6 +2821,7 @@
     $('offlineBack').onclick = () => display(token || groups.length ? 'home' : 'login');
 
     $('adminHeaderButton').onclick = openAdmin;
+    $('splashRetry').onclick = () => location.reload();
     $('createGroup').onclick = createGroup;
     $('newCard').onclick = newCard;
     $('saveCard').onclick = saveCard;
@@ -2619,6 +2881,9 @@
       sessionStorage.removeItem('bsToken');
       sessionStorage.removeItem('bsRole');
 
+      // Demande au navigateur de ne pas effacer le stockage local (jeton de session, groupes téléchargés)
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+
       // Première utilisation du mode aléatoire : reprend les cartes déjà présentes dans les stats
       if (localStorage.getItem(EXPLORED_KEY) === null) {
         setExplored(new Set(getStats().map(s => String(s.cardId))));
@@ -2656,20 +2921,40 @@
           $('adminHeaderButton').classList.remove('hidden');
         }
 
-        try {
-          await loadData();
+        // Jusqu'à 3 essais : un démarrage à froid d'Apps Script ou un réseau mobile capricieux ne doit pas déconnecter
+        let lastErr = null;
+        for (const wait of [0, 2500, 6000]) {
+          if (wait) {
+            setSplash('Le serveur met du temps à répondre… nouvel essai', false);
+            await new Promise(r => setTimeout(r, wait));
+          }
+          try {
+            await loadData();
+            lastErr = null;
+            break;
+          } catch (e) {
+            lastErr = e;
+            if (e.auth || !navigator.onLine) break;
+          }
+        }
+
+        if (!lastErr) {
           setSplash('Énigmes chargées');
           await new Promise(r => setTimeout(r, 450));
           display('home');
-        } catch (e) {
-          // Si hors-ligne mais déjà connecté auparavant, bascule automatiquement sur les groupes téléchargés !
-          if (!navigator.onLine) {
-            setSplash('Hors-ligne : ouverture des groupes téléchargés…', false);
+        } else if (lastErr.auth) {
+          // Code changé côté serveur : on redemande le nouveau mot de passe
+          clearAuth();
+          display('login');
+        } else {
+          // Hors-ligne ou serveur injoignable : la session est conservée
+          const saved = await localGetAll().catch(() => []);
+          if (saved.length) {
+            setSplash('Serveur injoignable : ouverture des groupes téléchargés…', false);
             await loadOfflineMode();
           } else {
-            // Code changé côté serveur : on redemande le nouveau mot de passe
-            clearAuth();
-            display('login');
+            $('splashStep2').innerHTML = ico('x') + '<span>Serveur injoignable. Ta session est conservée.</span>';
+            $('splashRetry').classList.remove('hidden');
           }
         }
       } else {
