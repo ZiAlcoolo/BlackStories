@@ -335,117 +335,669 @@
     /* =========================================================
        MOBILE & ICÔNES
     ========================================================= */
-    :root { --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px) }
-    html { -webkit-text-size-adjust: 100% }
-    body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior-y: none }
-    .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
-    button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; line-height: 1.1 }
-    button:active { transform: scale(.97) }
-    .iconBtn { min-width: 44px; padding: 10px }
-    .nowrap { flex-wrap: nowrap }
-    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
-    header { padding: calc(10px + var(--safe-t)) 14px 10px }
-    h1 { display: flex; align-items: center; gap: 9px; font-size: 17px; letter-spacing: 2.5px }
-    h1 .i { color: var(--red); width: 24px; height: 24px }
-    h2 { display: flex; align-items: center; gap: 9px; font-size: 21px; margin: .4em 0 }
-    h2 .i { color: var(--red) }
-    main { padding: 16px 14px calc(70px + var(--safe-b)) }
+    :root {
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px)
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%
+    }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overscroll-behavior-y: none
+    }
+
+    .i {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      line-height: 1.1
+    }
+
+    button:active {
+      transform: scale(.97)
+    }
+
+    .iconBtn {
+      min-width: 44px;
+      padding: 10px
+    }
+
+    .nowrap {
+      flex-wrap: nowrap
+    }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0)
+    }
+
+    header {
+      padding: calc(10px + var(--safe-t)) 14px 10px
+    }
+
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      letter-spacing: 2.5px
+    }
+
+    h1 .i {
+      color: var(--red);
+      width: 24px;
+      height: 24px
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 21px;
+      margin: .4em 0
+    }
+
+    h2 .i {
+      color: var(--red)
+    }
+
+    main {
+      padding: 16px 14px calc(70px + var(--safe-b))
+    }
 
     /* groupes & cartes */
-    .group { display: flex; flex-direction: column; align-items: stretch; border-radius: 14px }
-    .group.active { border-color: var(--red); box-shadow: inset 0 0 0 2px var(--red) }
-    .group .ph { height: 115px; display: grid; place-items: center; background: #1d1c1b; color: var(--muted) }
-    .group .ph .i { width: 34px; height: 34px }
-    .group b { padding: 10px 12px 2px }
-    .group small { padding: 0 12px 12px; color: var(--muted); font-weight: 400 }
-    .cardMini { border-radius: 14px; position: relative }
-    .cardMini .done { position: absolute; top: 8px; right: 8px; color: #2e7d4f; display: grid }
-    .cardMini p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden }
+    .group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      border-radius: 14px
+    }
+
+    .group.active {
+      border-color: var(--red);
+      box-shadow: inset 0 0 0 2px var(--red)
+    }
+
+    .group .ph {
+      height: 115px;
+      display: grid;
+      place-items: center;
+      background: #1d1c1b;
+      color: var(--muted)
+    }
+
+    .group .ph .i {
+      width: 34px;
+      height: 34px
+    }
+
+    .group b {
+      padding: 10px 12px 2px
+    }
+
+    .group small {
+      padding: 0 12px 12px;
+      color: var(--muted);
+      font-weight: 400
+    }
+
+    .cardMini {
+      border-radius: 14px;
+      position: relative
+    }
+
+    .cardMini .done {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      color: #2e7d4f;
+      display: grid
+    }
+
+    .cardMini p {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
 
     /* jeu */
-    #game { padding-bottom: 96px }
-    .gameTop { display: flex; align-items: center; gap: 12px }
-    .playing { border-radius: 20px; margin: 10px auto; min-height: calc(100dvh - 235px); box-shadow: 0 12px 36px #0008 }
-    .playing h2 { display: block; font: 700 26px Georgia; text-align: center; margin: .2em 0 .5em }
-    .playing p { font: 19px/1.55 Georgia, serif }
-    .playing img { max-height: 38dvh }
-    .playing .tag { font-size: 11px; letter-spacing: 2px; text-align: center; opacity: .6; margin-top: 14px }
-    .playing.flip { animation: flip .5s cubic-bezier(.3, .7, .2, 1) }
-    @keyframes flip { from { transform: perspective(1000px) rotateY(-80deg); opacity: .3 } to { transform: perspective(1000px) rotateY(0); opacity: 1 } }
-    .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px + var(--safe-b)); background: #191817f2; backdrop-filter: blur(12px); border-top: 1px solid var(--line) }
-    .timerBox { flex: 1; display: flex; align-items: center; gap: 7px; color: var(--muted) }
-    .timer { font-size: 26px; color: #fff }
-    .timer.on { color: #ff6b81 }
-    .round { width: 52px; height: 52px; border-radius: 50%; padding: 0 }
-    .pill { height: 52px; border-radius: 26px; padding: 0 20px }
+    #game {
+      padding-bottom: 96px
+    }
+
+    .gameTop {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .playing {
+      border-radius: 20px;
+      margin: 10px auto;
+      min-height: calc(100dvh - 235px);
+      box-shadow: 0 12px 36px #0008
+    }
+
+    .playing h2 {
+      display: block;
+      font: 700 26px Georgia;
+      text-align: center;
+      margin: .2em 0 .5em
+    }
+
+    .playing p {
+      font: 19px/1.55 Georgia, serif
+    }
+
+    .playing img {
+      max-height: 38dvh
+    }
+
+    .playing .tag {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-align: center;
+      opacity: .6;
+      margin-top: 14px
+    }
+
+    .playing.flip {
+      animation: flip .5s cubic-bezier(.3, .7, .2, 1)
+    }
+
+    @keyframes flip {
+      from {
+        transform: perspective(1000px) rotateY(-80deg);
+        opacity: .3
+      }
+
+      to {
+        transform: perspective(1000px) rotateY(0);
+        opacity: 1
+      }
+    }
+
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px calc(10px + var(--safe-b));
+      background: #191817f2;
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line)
+    }
+
+    .timerBox {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted)
+    }
+
+    .timer {
+      font-size: 26px;
+      color: #fff
+    }
+
+    .timer.on {
+      color: #ff6b81
+    }
+
+    .round {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      padding: 0
+    }
+
+    .pill {
+      height: 52px;
+      border-radius: 26px;
+      padding: 0 20px
+    }
 
     /* fin de partie : feuille du bas + baromètre tactile */
-    .modal { align-items: end; padding: 0 }
-    .modalBox { width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; padding: 22px 18px calc(18px + var(--safe-b)) }
-    .modal .toolbar button { flex: 1 1 100% }
-    .meter { display: flex; gap: 10px; align-items: flex-end; height: 80px; margin: 8px 0 14px }
-    .meter button { flex: 1; padding: 0; min-height: 0; background: #37332f; border-radius: 6px }
-    .meter button.on { background: var(--red) }
+    .modal {
+      align-items: end;
+      padding: 0
+    }
+
+    .modalBox {
+      width: 100%;
+      max-width: 520px;
+      border-radius: 20px 20px 0 0;
+      padding: 22px 18px calc(18px + var(--safe-b))
+    }
+
+    .modal .toolbar button {
+      flex: 1 1 100%
+    }
+
+    .meter {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      height: 80px;
+      margin: 8px 0 14px
+    }
+
+    .meter button {
+      flex: 1;
+      padding: 0;
+      min-height: 0;
+      background: #37332f;
+      border-radius: 6px
+    }
+
+    .meter button.on {
+      background: var(--red)
+    }
 
     /* stats & admin */
-    .stat { display: flex; flex-direction: column; gap: 4px }
-    .stat .i { color: var(--red) }
-    .panel.row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-    .panel.row .row { flex-wrap: nowrap }
-    #editor .toolbar { position: sticky; bottom: var(--safe-b); background: var(--panel); padding: 10px 0; margin: 12px 0 0; z-index: 3 }
-    input[type=file] { padding: 8px }
-    input[type=file]::file-selector-button { margin-right: 10px; border: 0; border-radius: 7px; padding: 8px 12px; background: #494540; color: #fff; font-weight: 700 }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .stat .i {
+      color: var(--red)
+    }
+
+    .panel.row>b {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .panel.row .row {
+      flex-wrap: nowrap
+    }
+
+    #editor .toolbar {
+      position: sticky;
+      bottom: var(--safe-b);
+      background: var(--panel);
+      padding: 10px 0;
+      margin: 12px 0 0;
+      z-index: 3
+    }
+
+    input[type=file] {
+      padding: 8px
+    }
+
+    input[type=file]::file-selector-button {
+      margin-right: 10px;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 12px;
+      background: #494540;
+      color: #fff;
+      font-weight: 700
+    }
 
     @media (min-width: 651px) {
-      .modal { align-items: center; padding: 15px }
-      .modalBox { border-radius: 16px }
-      .dock { justify-content: center }
-      .timerBox { flex: 0 }
+      .modal {
+        align-items: center;
+        padding: 15px
+      }
+
+      .modalBox {
+        border-radius: 16px
+      }
+
+      .dock {
+        justify-content: center
+      }
+
+      .timerBox {
+        flex: 0
+      }
     }
 
     @media (max-width: 650px) {
-      .gallery { grid-template-columns: repeat(2, 1fr); gap: 10px }
-      .group img, .group .ph { height: 96px }
-      .cards { grid-template-columns: 1fr; gap: 10px }
-      .cardMini { min-height: 0; display: grid; grid-template-columns: 1fr 92px; grid-template-areas: "t i" "p i"; column-gap: 12px; align-items: start; padding: 12px; border-width: 5px }
-      .cardMini h3 { grid-area: t; font-size: 19px; margin: 0 0 4px; padding-right: 18px }
-      .cardMini p { grid-area: p; margin: 0; -webkit-line-clamp: 3 }
-      .cardMini img { grid-area: i; width: 92px; max-height: 92px; margin: 0; align-self: center }
+      .gallery {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px
+      }
+
+      .group img,
+      .group .ph {
+        height: 96px
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+        gap: 10px
+      }
+
+      .cardMini {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1fr 92px;
+        grid-template-areas: "t i" "p i";
+        column-gap: 12px;
+        align-items: start;
+        padding: 12px;
+        border-width: 5px
+      }
+
+      .cardMini h3 {
+        grid-area: t;
+        font-size: 19px;
+        margin: 0 0 4px;
+        padding-right: 18px
+      }
+
+      .cardMini p {
+        grid-area: p;
+        margin: 0;
+        -webkit-line-clamp: 3
+      }
+
+      .cardMini img {
+        grid-area: i;
+        width: 92px;
+        max-height: 92px;
+        margin: 0;
+        align-self: center
+      }
     }
 
     @media (max-width: 520px) {
-      header .lbl { display: none }
-      h1 span { font-size: 15px; letter-spacing: 2px }
+      header .lbl {
+        display: none
+      }
+
+      h1 span {
+        font-size: 15px;
+        letter-spacing: 2px
+      }
     }
 
-    @media (prefers-reduced-motion: reduce) { .playing.flip { animation: none } button:active { transform: none } }
+    @media (prefers-reduced-motion: reduce) {
+      .playing.flip {
+        animation: none
+      }
 
+      button:active {
+        transform: none
+      }
+    }
+
+
+    /* chargement de session, bouton aléatoire */
+    html.hasToken #login {
+      display: none
+    }
+
+    .splash {
+      max-width: 430px;
+      margin: 14vh auto;
+      text-align: center
+    }
+
+    .splash .big {
+      width: 56px;
+      height: 56px;
+      color: var(--red)
+    }
+
+    .splash h2 {
+      justify-content: center
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      margin: 10px 0
+    }
+
+    .step.ok {
+      color: #fff
+    }
+
+    .step.ok .i {
+      color: #2e7d4f
+    }
+
+    .spin {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--line);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin .8s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .randomBtn {
+      width: 100%;
+      min-height: 58px;
+      font-size: 17px;
+      margin-bottom: 16px;
+      border-radius: 14px
+    }
+
+    .randomBtn small {
+      opacity: .85;
+      font-weight: 600
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spin {
+        animation-duration: 2.5s
+      }
+    }
   </style>
 </head>
 
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9M8 17l4 4 4-4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6"/></symbol><symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol><symbol id="i-skull" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2M12.5 17h-1M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol></defs></svg>
+  <script>document.documentElement.classList.toggle('hasToken', !!(localStorage.getItem('bsAdminToken') || localStorage.getItem('bsPublicToken')));</script>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-eye" viewBox="0 0 24 24">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M7 4l13 8-13 8z" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <rect x="6" y="4" width="4" height="16" rx="1" />
+        <rect x="14" y="4" width="4" height="16" rx="1" />
+      </symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24">
+        <path d="M4 22V4M4 4h13l-2 4 2 4H4" />
+      </symbol>
+      <symbol id="i-back" viewBox="0 0 24 24">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </symbol>
+      <symbol id="i-next" viewBox="0 0 24 24">
+        <path d="M5 12h14M12 5l7 7-7 7" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="M7 10l5 5 5-5M12 15V3" />
+      </symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24">
+        <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
+        <path d="M12 12v9M8 17l4 4 4-4" />
+      </symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24">
+        <path d="M12 20V10M18 20V4M6 20v-4" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path
+          d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24">
+        <path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24">
+        <path
+          d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6" />
+      </symbol>
+      <symbol id="i-crop" viewBox="0 0 24 24">
+        <path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2" />
+      </symbol>
+      <symbol id="i-save" viewBox="0 0 24 24">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+        <path d="M17 21v-8H7v8M7 3v5h8" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path
+          d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" />
+      </symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24">
+        <path d="m12 14 4-4" />
+        <path d="M3.3 19a10 10 0 1 1 17.4 0" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="M12 2 2 7l10 5 10-5z" />
+        <path d="m2 17 10 5 10-5M2 12l10 5 10-5" />
+      </symbol>
+      <symbol id="i-skull" viewBox="0 0 24 24">
+        <circle cx="9" cy="12" r="1" />
+        <circle cx="15" cy="12" r="1" />
+        <path d="M8 20v2h8v-2M12.5 17h-1M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <circle cx="9" cy="9" r="2" />
+        <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+      </symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <circle cx="8.5" cy="8.5" r="1" />
+        <circle cx="15.5" cy="8.5" r="1" />
+        <circle cx="8.5" cy="15.5" r="1" />
+        <circle cx="15.5" cy="15.5" r="1" />
+        <circle cx="12" cy="12" r="1" />
+      </symbol>
+    </defs>
+  </svg>
   <header>
-    <h1><svg class="i " aria-hidden="true"><use href="#i-skull"/></svg><span>BLACK STORIES</span></h1>
+    <h1><svg class="i " aria-hidden="true">
+        <use href="#i-skull" />
+      </svg><span>BLACK STORIES</span></h1>
     <div class="row nowrap">
-      <button class="outline hidden iconBtn" id="adminHeaderButton" aria-label="Administration"><svg class="i " aria-hidden="true"><use href="#i-shield"/></svg><span class="lbl">Admin</span></button>
-      <button class="outline iconBtn" id="offlineButton" aria-label="Hors-ligne"><svg class="i " aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Hors-ligne</span></button>
-      <button class="outline iconBtn" id="statsButton" aria-label="Statistiques"><svg class="i " aria-hidden="true"><use href="#i-chart"/></svg><span class="lbl">Stats</span></button>
+      <button class="outline hidden iconBtn" id="adminHeaderButton" aria-label="Administration"><svg class="i "
+          aria-hidden="true">
+          <use href="#i-shield" />
+        </svg><span class="lbl">Admin</span></button>
+      <button class="outline iconBtn" id="offlineButton" aria-label="Hors-ligne"><svg class="i " aria-hidden="true">
+          <use href="#i-cloud" />
+        </svg><span class="lbl">Hors-ligne</span></button>
+      <button class="outline iconBtn" id="statsButton" aria-label="Statistiques"><svg class="i " aria-hidden="true">
+          <use href="#i-chart" />
+        </svg><span class="lbl">Stats</span></button>
     </div>
   </header>
 
   <main>
 
+    <!-- CHARGEMENT DE SESSION -->
+    <section id="splash" class="hidden">
+      <div class="panel splash">
+        <svg class="i big" aria-hidden="true">
+          <use href="#i-skull" />
+        </svg>
+        <h2>Black Stories</h2>
+        <p class="step ok" id="splashStep1"><svg class="i " aria-hidden="true">
+            <use href="#i-check" />
+          </svg><span id="splashAuth">Code d’accès retrouvé</span></p>
+        <p class="step" id="splashStep2"><span class="spin"></span><span>Chargement de ta session…</span></p>
+      </div>
+    </section>
+
     <!-- CONNEXION -->
     <section id="login">
       <div class="panel" style="max-width:430px;margin:10vh auto">
-        <h2><svg class="i " aria-hidden="true"><use href="#i-lock"/></svg>Black Stories</h2>
+        <h2><svg class="i " aria-hidden="true">
+            <use href="#i-lock" />
+          </svg>Black Stories</h2>
         <p class="muted">Entre le code d'accès pour consulter les énigmes.</p>
         <label for="accessCode">Code d'accès</label>
         <input id="accessCode" type="password" autocomplete="current-password">
         <div class="toolbar">
-          <button id="loginButton"><svg class="i " aria-hidden="true"><use href="#i-next"/></svg><span class="lbl">Se connecter</span></button>
-          <button class="secondary hidden" id="playOfflineButton"><svg class="i " aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Jouer hors-ligne</span></button>
+          <button id="loginButton"><svg class="i " aria-hidden="true">
+              <use href="#i-next" />
+            </svg><span class="lbl">Se connecter</span></button>
+          <button class="secondary hidden" id="playOfflineButton"><svg class="i " aria-hidden="true">
+              <use href="#i-cloud" />
+            </svg><span class="lbl">Jouer hors-ligne</span></button>
         </div>
         <p id="loginError" class="error"></p>
       </div>
@@ -453,15 +1005,25 @@
 
     <!-- ACCUEIL -->
     <section id="home" class="hidden">
+      <button class="randomBtn" id="randomButton"><svg class="i " aria-hidden="true">
+          <use href="#i-dice" />
+        </svg><span class="lbl">Aléatoire</span><small id="randomCount"></small></button>
+
       <div class="row between">
-        <h2><svg class="i " aria-hidden="true"><use href="#i-folder"/></svg>Les groupes</h2>
-        <button class="outline" id="reload"><svg class="i " aria-hidden="true"><use href="#i-refresh"/></svg><span class="lbl">Actualiser</span></button>
+        <h2><svg class="i " aria-hidden="true">
+            <use href="#i-folder" />
+          </svg>Les groupes</h2>
+        <button class="outline" id="reload"><svg class="i " aria-hidden="true">
+            <use href="#i-refresh" />
+          </svg><span class="lbl">Actualiser</span></button>
       </div>
       <div class="gallery" id="groups"></div>
 
       <div class="row between" style="margin-top:30px; margin-bottom: 10px;">
         <h2 id="cardsTitle">Toutes les énigmes</h2>
-        <button class="outline" id="allCards"><svg class="i " aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Tout afficher</span></button>
+        <button class="outline" id="allCards"><svg class="i " aria-hidden="true">
+            <use href="#i-layers" />
+          </svg><span class="lbl">Tout afficher</span></button>
       </div>
       <div class="cards" id="cards"></div>
     </section>
@@ -469,35 +1031,57 @@
     <!-- JEU -->
     <section id="game" class="hidden">
       <div class="gameTop">
-        <button class="secondary iconBtn" id="backHome" aria-label="Retour"><svg class="i " aria-hidden="true"><use href="#i-back"/></svg></button>
+        <button class="secondary iconBtn" id="backHome" aria-label="Retour"><svg class="i " aria-hidden="true">
+            <use href="#i-back" />
+          </svg></button>
         <div class="muted" id="groupName"></div>
       </div>
 
       <article class="playing" id="playingCard"></article>
 
       <nav class="dock">
-        <div class="timerBox"><svg class="i " aria-hidden="true"><use href="#i-clock"/></svg><span class="timer" id="timer">00:00</span></div>
-        <button class="round" id="timerButton" aria-label="Démarrer le chrono"><svg class="i"><use id="timerUse" href="#i-play"/></svg></button>
-        <button class="pill" id="reveal"><svg class="i " aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Solution</span></button>
-        <button class="pill secondary hidden" id="conceal"><svg class="i " aria-hidden="true"><use href="#i-undo"/></svg><span class="lbl">Recto</span></button>
-        <button class="round secondary" id="finish" aria-label="Terminer"><svg class="i " aria-hidden="true"><use href="#i-flag"/></svg></button>
+        <div class="timerBox"><svg class="i " aria-hidden="true">
+            <use href="#i-clock" />
+          </svg><span class="timer" id="timer">00:00</span></div>
+        <button class="round" id="timerButton" aria-label="Démarrer le chrono"><svg class="i">
+            <use id="timerUse" href="#i-play" />
+          </svg></button>
+        <button class="pill" id="reveal"><svg class="i " aria-hidden="true">
+            <use href="#i-eye" />
+          </svg><span class="lbl">Solution</span></button>
+        <button class="pill secondary hidden" id="conceal"><svg class="i " aria-hidden="true">
+            <use href="#i-undo" />
+          </svg><span class="lbl">Recto</span></button>
+        <button class="round secondary" id="finish" aria-label="Terminer"><svg class="i " aria-hidden="true">
+            <use href="#i-flag" />
+          </svg></button>
       </nav>
     </section>
 
     <!-- STATISTIQUES -->
     <section id="statistics" class="hidden">
-      <button class="secondary" id="statsBack"><svg class="i " aria-hidden="true"><use href="#i-back"/></svg><span class="lbl">Retour</span></button>
-      <h2><svg class="i " aria-hidden="true"><use href="#i-chart"/></svg>Statistiques locales</h2>
+      <button class="secondary" id="statsBack"><svg class="i " aria-hidden="true">
+          <use href="#i-back" />
+        </svg><span class="lbl">Retour</span></button>
+      <h2><svg class="i " aria-hidden="true">
+          <use href="#i-chart" />
+        </svg>Statistiques locales</h2>
       <div class="stats" id="statsSummary"></div>
       <h3>Historique</h3>
       <div id="history"></div>
-      <button class="outline" id="clearStats"><svg class="i " aria-hidden="true"><use href="#i-trash"/></svg><span class="lbl">Effacer les statistiques</span></button>
+      <button class="outline" id="clearStats"><svg class="i " aria-hidden="true">
+          <use href="#i-trash" />
+        </svg><span class="lbl">Effacer les statistiques</span></button>
     </section>
 
     <!-- HORS LIGNE -->
     <section id="offline" class="hidden">
-      <button class="secondary" id="offlineBack"><svg class="i " aria-hidden="true"><use href="#i-back"/></svg><span class="lbl">Retour</span></button>
-      <h2><svg class="i " aria-hidden="true"><use href="#i-cloud"/></svg>Mes groupes téléchargés</h2>
+      <button class="secondary" id="offlineBack"><svg class="i " aria-hidden="true">
+          <use href="#i-back" />
+        </svg><span class="lbl">Retour</span></button>
+      <h2><svg class="i " aria-hidden="true">
+          <use href="#i-cloud" />
+        </svg>Mes groupes téléchargés</h2>
       <p class="muted">Les groupes sélectionnés et leurs images sont conservés sur cet appareil.</p>
       <div id="offlineGroups"></div>
     </section>
@@ -505,10 +1089,17 @@
     <!-- ADMINISTRATION -->
     <section id="admin" class="hidden">
       <div class="row between">
-        <h2><svg class="i " aria-hidden="true"><use href="#i-shield"/></svg>Gestion</h2>
+        <h2><svg class="i " aria-hidden="true">
+            <use href="#i-shield" />
+          </svg>Gestion</h2>
         <div class="row">
-          <button class="outline iconBtn" id="logoutButton" aria-label="Déconnecter cet appareil"><svg class="i " aria-hidden="true"><use href="#i-logout"/></svg></button>
-          <button class="secondary iconBtn" id="adminClose" aria-label="Fermer"><svg class="i " aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button class="outline iconBtn" id="logoutButton" aria-label="Déconnecter cet appareil"><svg class="i "
+              aria-hidden="true">
+              <use href="#i-logout" />
+            </svg></button>
+          <button class="secondary iconBtn" id="adminClose" aria-label="Fermer"><svg class="i " aria-hidden="true">
+              <use href="#i-x" />
+            </svg></button>
         </div>
       </div>
 
@@ -518,7 +1109,9 @@
         <input id="groupInput">
         <label>Illustration de couverture</label>
         <input id="groupCoverInput" type="file" accept="image/*">
-        <button id="createGroup" style="margin-top:12px"><svg class="i " aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">Créer le groupe</span></button>
+        <button id="createGroup" style="margin-top:12px"><svg class="i " aria-hidden="true">
+            <use href="#i-plus" />
+          </svg><span class="lbl">Créer le groupe</span></button>
       </div>
 
       <div class="row between">
@@ -528,7 +1121,9 @@
 
       <div class="row between" style="margin-top:24px">
         <h3>Cartes existantes</h3>
-        <button id="newCard"><svg class="i " aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">Nouvelle carte</span></button>
+        <button id="newCard"><svg class="i " aria-hidden="true">
+            <use href="#i-plus" />
+          </svg><span class="lbl">Nouvelle carte</span></button>
       </div>
       <div id="adminCards"></div>
 
@@ -547,14 +1142,18 @@
             <textarea id="riddle" rows="7"></textarea>
             <label>Photo du recto</label>
             <input id="frontFile" type="file" accept="image/*">
-            <button class="secondary" id="ocrFront" style="margin-top:8px"><svg class="i " aria-hidden="true"><use href="#i-scan"/></svg><span class="lbl">OCR du recto</span></button>
+            <button class="secondary" id="ocrFront" style="margin-top:8px"><svg class="i " aria-hidden="true">
+                <use href="#i-scan" />
+              </svg><span class="lbl">OCR du recto</span></button>
 
             <div class="drop">
               <p class="muted">Photo originale</p>
               <img id="frontPreview" class="preview" alt="">
               <p class="muted">Trace un rectangle autour de l'illustration.</p>
               <canvas id="frontCanvas" class="crop hidden"></canvas>
-              <button class="secondary" id="extractFront"><svg class="i " aria-hidden="true"><use href="#i-crop"/></svg><span class="lbl">Extraire l'illustration</span></button>
+              <button class="secondary" id="extractFront"><svg class="i " aria-hidden="true">
+                  <use href="#i-crop" />
+                </svg><span class="lbl">Extraire l'illustration</span></button>
               <p class="muted">Résultat détouré</p>
               <img id="frontResult" class="preview" alt="">
             </div>
@@ -568,14 +1167,18 @@
             <textarea id="solution" rows="7"></textarea>
             <label>Photo du verso</label>
             <input id="backFile" type="file" accept="image/*">
-            <button class="secondary" id="ocrBack" style="margin-top:8px"><svg class="i " aria-hidden="true"><use href="#i-scan"/></svg><span class="lbl">OCR du verso</span></button>
+            <button class="secondary" id="ocrBack" style="margin-top:8px"><svg class="i " aria-hidden="true">
+                <use href="#i-scan" />
+              </svg><span class="lbl">OCR du verso</span></button>
 
             <div class="drop">
               <p class="muted">Photo originale</p>
               <img id="backPreview" class="preview" alt="">
               <p class="muted">Trace un rectangle autour de l'illustration.</p>
               <canvas id="backCanvas" class="crop hidden"></canvas>
-              <button class="secondary" id="extractBack"><svg class="i " aria-hidden="true"><use href="#i-crop"/></svg><span class="lbl">Extraire l'illustration</span></button>
+              <button class="secondary" id="extractBack"><svg class="i " aria-hidden="true">
+                  <use href="#i-crop" />
+                </svg><span class="lbl">Extraire l'illustration</span></button>
               <p class="muted">Résultat détouré</p>
               <img id="backResult" class="preview" alt="">
             </div>
@@ -586,8 +1189,12 @@
           avant validation. Les zones blanches à l'intérieur d'un dessin peuvent également devenir transparentes.</p>
 
         <div class="toolbar">
-          <button id="saveCard"><svg class="i " aria-hidden="true"><use href="#i-save"/></svg><span class="lbl">Enregistrer</span></button>
-          <button class="secondary" id="cancelEdit"><svg class="i " aria-hidden="true"><use href="#i-x"/></svg><span class="lbl">Annuler</span></button>
+          <button id="saveCard"><svg class="i " aria-hidden="true">
+              <use href="#i-save" />
+            </svg><span class="lbl">Enregistrer</span></button>
+          <button class="secondary" id="cancelEdit"><svg class="i " aria-hidden="true">
+              <use href="#i-x" />
+            </svg><span class="lbl">Annuler</span></button>
         </div>
         <p id="editorMessage" class="muted"></p>
       </div>
@@ -601,11 +1208,23 @@
       <h2>Énigme terminée !</h2>
       <p>Temps écoulé : <strong id="finalTime"></strong></p>
       <label>Baromètre de difficulté : <b id="difficultyValue">3</b>/5</label>
-      <input type="range" min="1" max="5" value="3" id="difficulty" class="sr"><div class="meter" id="meter"><button type="button" data-v="1" style="height:26px" aria-label="Niveau 1"></button><button type="button" data-v="2" style="height:38px" aria-label="Niveau 2"></button><button type="button" data-v="3" style="height:50px" aria-label="Niveau 3"></button><button type="button" data-v="4" style="height:62px" aria-label="Niveau 4"></button><button type="button" data-v="5" style="height:74px" aria-label="Niveau 5"></button></div>
+      <input type="range" min="1" max="5" value="3" id="difficulty" class="sr">
+      <div class="meter" id="meter"><button type="button" data-v="1" style="height:26px"
+          aria-label="Niveau 1"></button><button type="button" data-v="2" style="height:38px"
+          aria-label="Niveau 2"></button><button type="button" data-v="3" style="height:50px"
+          aria-label="Niveau 3"></button><button type="button" data-v="4" style="height:62px"
+          aria-label="Niveau 4"></button><button type="button" data-v="5" style="height:74px"
+          aria-label="Niveau 5"></button></div>
       <div class="toolbar">
-        <button id="saveResult"><svg class="i " aria-hidden="true"><use href="#i-save"/></svg><span class="lbl">Enregistrer</span></button>
-        <button class="secondary" id="review"><svg class="i " aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Revoir la carte</span></button>
-        <button class="secondary" id="next"><svg class="i " aria-hidden="true"><use href="#i-next"/></svg><span class="lbl">Carte suivante</span></button>
+        <button id="saveResult"><svg class="i " aria-hidden="true">
+            <use href="#i-save" />
+          </svg><span class="lbl">Enregistrer</span></button>
+        <button class="secondary" id="review"><svg class="i " aria-hidden="true">
+            <use href="#i-eye" />
+          </svg><span class="lbl">Revoir la carte</span></button>
+        <button class="secondary" id="next"><svg class="i " aria-hidden="true">
+            <use href="#i-next" />
+          </svg><span class="lbl">Carte suivante</span></button>
       </div>
     </div>
   </div>
@@ -635,6 +1254,55 @@
       $('timer').classList.toggle('on', running);
     }
 
+    /* ----- Cartes explorées (mode aléatoire) ----- */
+    const EXPLORED_KEY = 'bsExplored';
+
+    function getExplored() {
+      try { return new Set(JSON.parse(localStorage.getItem(EXPLORED_KEY) || '[]').map(String)); }
+      catch (e) { return new Set(); }
+    }
+    function setExplored(set) { localStorage.setItem(EXPLORED_KEY, JSON.stringify([...set])); }
+    function markExplored(id) { const s = getExplored(); s.add(String(id)); setExplored(s); }
+
+    // Cartes du groupe affiché (ou toutes)
+    function selectionCards() {
+      return currentGroup ? cards.filter(c => String(c.groupId) === String(currentGroup)) : cards;
+    }
+    function unexploredPool() {
+      const ex = getExplored();
+      return selectionCards().filter(c => !ex.has(String(c.id)));
+    }
+    function updateRandomButton() {
+      const n = unexploredPool().length;
+      $('randomCount').textContent = n ? n + ' non explorée' + (n > 1 ? 's' : '') : 'tout est exploré';
+    }
+
+    function startRandom() {
+      randomMode = true;
+      let pool = unexploredPool();
+
+      if (!pool.length) {
+        if (!confirm('Toutes les énigmes de cette sélection ont été explorées. Les remettre à zéro pour rejouer ?')) {
+          randomMode = false;
+          display('home');
+          updateRandomButton();
+          return;
+        }
+        const ex = getExplored();
+        selectionCards().forEach(c => ex.delete(String(c.id)));
+        setExplored(ex);
+        pool = unexploredPool();
+        if (!pool.length) { randomMode = false; return; }
+      }
+
+      startCard(pool[Math.floor(Math.random() * pool.length)].id);
+    }
+
+    function setSplash(text, done = true) {
+      $('splashStep2').classList.toggle('ok', done);
+      $('splashStep2').innerHTML = (done ? ico('check') : '<span class="spin"></span>') + '<span>' + text + '</span>';
+    }
+
     function paintMeter(v) {
       document.querySelectorAll('#meter button')
         .forEach(b => b.classList.toggle('on', +b.dataset.v <= +v));
@@ -649,6 +1317,7 @@
     let currentGroup = '';
     let solutionVisible = false;
     let offlineImagesMap = {};
+    let randomMode = false;
 
     let elapsed = 0;
     let startedAt = 0;
@@ -708,7 +1377,8 @@
       }
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 45000);
+      const slow = ['saveCard', 'saveGroup', 'recognizeText'].includes(action);
+      const timeout = setTimeout(() => controller.abort(), slow ? 180000 : 45000);
 
       try {
         const response = await fetch(API_URL, {
@@ -740,16 +1410,72 @@
         return data.result;
       } catch (err) {
         if (err.name === 'AbortError') {
-          throw new Error('Délai dépassé. Vérifie ta connexion Internet.');
+          const e = new Error('Délai dépassé. Vérifie ta connexion Internet.');
+          e.lost = true; // réponse non reçue : l'action a peut-être abouti côté serveur
+          throw e;
         }
+        if (err.name === 'TypeError') err.lost = true; // « Failed to fetch » : réseau coupé ou réponse perdue
         throw err;
       } finally {
         clearTimeout(timeout);
       }
     }
 
+    function newId() {
+      return (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+
+    // Si la réponse du serveur se perd, on vérifie si l'enregistrement a bien eu lieu avant de parler d'échec.
+    // L'identifiant est créé côté appareil : un nouvel essai met à jour la même ligne, sans doublon.
+    async function saveWithRecovery(action, data, isSaved, onStatus) {
+      try {
+        return await serverCall(action, token, data);
+      } catch (err) {
+        if (!err.lost) throw err;
+        if (onStatus) onStatus('Pas de réponse du serveur : vérification de l’enregistrement…');
+        await new Promise(r => setTimeout(r, 2500));
+        try {
+          await loadData();
+          if (isSaved()) return { id: data.id, recovered: true };
+        } catch (e) { /* hors-ligne : on retente ci-dessous */ }
+        if (onStatus) onStatus('Nouvel essai…');
+        return await serverCall(action, token, data);
+      }
+    }
+
+    // Réduit les images avant envoi (une illustration détourée en pleine résolution pèse plusieurs Mo)
+    function shrinkToDataURL(canvas, max = 1100) {
+      const k = Math.min(1, max / Math.max(canvas.width, canvas.height));
+      if (k === 1) return canvas.toDataURL('image/png');
+      const out = document.createElement('canvas');
+      out.width = Math.round(canvas.width * k);
+      out.height = Math.round(canvas.height * k);
+      const c = out.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(canvas, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    }
+
+    async function compressImageFile(file, max = 900) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((res, rej) => {
+          const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+        });
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.82);
+      } finally { URL.revokeObjectURL(url); }
+    }
+
     function display(section) {
-      ['login', 'home', 'game', 'statistics', 'offline', 'admin']
+      if (section === 'login') document.documentElement.classList.remove('hasToken');
+      ['splash', 'login', 'home', 'game', 'statistics', 'offline', 'admin']
         .forEach(id => $(id).classList.toggle('hidden', id !== section));
     }
 
@@ -793,6 +1519,7 @@
     }
 
     function clearAuth() {
+      document.documentElement.classList.remove('hasToken');
       token = '';
       role = 'public';
       localStorage.removeItem('bsPublicToken');
@@ -911,7 +1638,7 @@
       $('cardsTitle').textContent =
         group ? group.name : 'Toutes les énigmes';
 
-      const played = new Set(getStats().map(s => String(s.cardId)));
+      const played = getExplored();
       $('cards').innerHTML = filteredCards.map(card => {
         const frontImg = resolveImage(card.frontImage);
         return `
@@ -925,8 +1652,10 @@
       }).join('') || '<p class="muted">Aucune carte disponible.</p>';
 
       document.querySelectorAll('[data-card]').forEach(button => {
-        button.onclick = () => startCard(button.dataset.card);
+        button.onclick = () => { randomMode = false; startCard(button.dataset.card); };
       });
+
+      updateRandomButton();
     }
 
     /* ------------------------------------------------
@@ -951,7 +1680,9 @@
       $('conceal').classList.add('hidden');
 
       const group = groups.find(g => String(g.id) === String(currentCard.groupId));
-      $('groupName').textContent = group ? group.name : '';
+      $('groupName').textContent = (group ? group.name : '') + (randomMode
+        ? ' · Aléatoire (' + unexploredPool().filter(c => String(c.id) !== String(currentCard.id)).length + ' restantes)'
+        : '');
 
       display('game');
     }
@@ -1015,6 +1746,7 @@
         clearInterval(timerInterval);
       }
 
+      if (currentCard) markExplored(currentCard.id);
       $('finalTime').textContent = formatTime(elapsed);
       $('difficulty').value = 3;
       $('difficultyValue').textContent = 3;
@@ -1352,9 +2084,11 @@
         let cover = '';
         const file = $('groupCoverInput').files[0];
 
-        if (file) cover = await fileData(file);
+        if (file) cover = await compressImageFile(file);
 
-        await serverCall('saveGroup', token, { name, cover });
+        const groupId = newId();
+        await saveWithRecovery('saveGroup', { id: groupId, name, cover },
+          () => groups.some(g => String(g.id) === String(groupId)));
         await loadData();
         renderAdmin();
 
@@ -1576,7 +2310,7 @@
 
       ctx.putImageData(pixels, 0, 0);
 
-      const result = canvas.toDataURL('image/png');
+      const result = shrinkToDataURL(canvas);
 
       if (side === 'front') {
         frontImageData = result;
@@ -1662,10 +2396,13 @@
     async function saveCard() {
       try {
         setBusy(true);
-        $('editorMessage').textContent = 'Enregistrement…';
+        $('saveCard').disabled = true;
+        $('editorMessage').textContent = 'Envoi de la carte (images comprises)…';
+
+        const cardId = editingId || newId();
 
         const data = {
-          id: editingId,
+          id: cardId,
           groupId: $('cardGroup').value,
           title: $('frontTitle').value.trim(),
           riddleText: $('riddle').value.trim(),
@@ -1675,7 +2412,9 @@
           backImage: backImageData
         };
 
-        await serverCall('saveCard', token, data);
+        await saveWithRecovery('saveCard', data,
+          () => !editingId && cards.some(c => String(c.id) === String(cardId)),
+          msg => { $('editorMessage').textContent = msg; });
 
         await loadData();
         renderAdmin();
@@ -1684,6 +2423,7 @@
       } catch (e) {
         $('editorMessage').textContent = e.message;
       } finally {
+        $('saveCard').disabled = false;
         setBusy(false);
       }
     }
@@ -1697,9 +2437,14 @@
     $('playOfflineButton').onclick = loadOfflineMode;
 
     $('reload').onclick = loadData;
+    $('randomButton').onclick = startRandom;
     $('allCards').onclick = () => renderCards();
 
-    $('backHome').onclick = () => display('home');
+    $('backHome').onclick = () => {
+      randomMode = false;
+      renderCards(currentGroup);
+      display('home');
+    };
 
     $('reveal').onclick = () => {
       solutionVisible = true;
@@ -1742,6 +2487,7 @@
 
     $('next').onclick = () => {
       $('finishModal').classList.add('hidden');
+      if (randomMode) { startRandom(); return; }
 
       const list = filteredCards.length ? filteredCards : cards;
       if (!list.length) return;
@@ -1826,6 +2572,17 @@
       sessionStorage.removeItem('bsToken');
       sessionStorage.removeItem('bsRole');
 
+      // Première utilisation du mode aléatoire : reprend les cartes déjà présentes dans les stats
+      if (localStorage.getItem(EXPLORED_KEY) === null) {
+        setExplored(new Set(getStats().map(s => String(s.cardId))));
+      }
+
+      // Session mémorisée : écran de chargement plutôt que page de connexion
+      if ((localStorage.getItem('bsAdminToken') || localStorage.getItem('bsPublicToken')) && location.hash !== '#manage') {
+        if (localStorage.getItem('bsAdminToken')) $('splashAuth').textContent = 'Code d’accès retrouvé · session administrateur';
+        display('splash');
+      }
+
       try {
         const cached = await localGetAll();
         if (cached.length > 0) {
@@ -1854,10 +2611,13 @@
 
         try {
           await loadData();
+          setSplash('Énigmes chargées');
+          await new Promise(r => setTimeout(r, 450));
           display('home');
         } catch (e) {
           // Si hors-ligne mais déjà connecté auparavant, bascule automatiquement sur les groupes téléchargés !
           if (!navigator.onLine) {
+            setSplash('Hors-ligne : ouverture des groupes téléchargés…', false);
             await loadOfflineMode();
           } else {
             // Code changé côté serveur : on redemande le nouveau mot de passe
