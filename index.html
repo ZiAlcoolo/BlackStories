@@ -833,15 +833,20 @@
     ========================================================= */
     .stage {
       position: relative;
-      perspective: 1500px;
+      perspective: 1800px;
       max-width: 530px;
-      margin: 14px auto 34px
+      margin: 10px auto 30px;
+      padding: 0 12px
+    }
+
+    #game {
+      overflow-x: clip
     }
 
     .stage::before {
       content: '';
       position: absolute;
-      inset: -6% -14%;
+      inset: -4% -4%;
       pointer-events: none;
       background: radial-gradient(closest-side, rgba(200, 16, 46, .22), transparent 72%);
       animation: glow 6s ease-in-out infinite
@@ -851,7 +856,11 @@
     .tilt,
     .lift,
     .playing.flipper {
-      transform-style: preserve-3d;
+      transform-style: preserve-3d
+    }
+
+    .float,
+    .playing.flipper {
       will-change: transform
     }
 
@@ -887,7 +896,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: max(460px, calc(100dvh - 240px));
+      min-height: clamp(360px, calc(100dvh - 285px), 620px);
       padding: 22px;
       background: var(--paper);
       color: #191817;
@@ -940,11 +949,11 @@
 
       0%,
       100% {
-        transform: translateY(0) rotate(-.4deg)
+        transform: translateY(0) rotate(-.3deg)
       }
 
       50% {
-        transform: translateY(-12px) rotate(.5deg)
+        transform: translateY(-8px) rotate(.3deg)
       }
     }
 
@@ -952,15 +961,11 @@
 
       0%,
       100% {
-        transform: rotateX(2deg) rotateY(-3deg)
+        transform: translateX(-3px)
       }
 
-      33% {
-        transform: rotateX(-1.5deg) rotateY(2.5deg)
-      }
-
-      66% {
-        transform: rotateX(1deg) rotateY(4deg)
+      50% {
+        transform: translateX(3px)
       }
     }
 
@@ -972,7 +977,7 @@
       }
 
       50% {
-        transform: translateZ(120px) rotateZ(-1.6deg)
+        transform: translateZ(50px) rotateZ(-.8deg)
       }
     }
 
